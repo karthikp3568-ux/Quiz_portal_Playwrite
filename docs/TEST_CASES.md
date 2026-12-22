@@ -407,3 +407,4 @@ lines and functions they run (`tests/support/coverage.js`). The Run tests page s
 | DEF-36 | A search window beside the exam was not counted, because the exam page stayed visible | Checking the exam the way a cheating student would | Losing the focus counts as leaving | TC-EXAM-33 |
 | DEF-37 | A friend could sign in to the same account on another computer and answer along | Checking the exam the way a cheating student would | During an exam only the newest sign-in works | TC-API-76 |
 | DEF-38 | A change made in the quiz editor before the quiz had loaded was silently lost | TC-TEACH-04 failed once in a full run | The form appears only after loading | TC-TEACH-26 |
+| DEF-39 | Safari's engine on Linux saved "All marks.csv" as "All_marks.csv" | TC-STU-03 failed on GitHub, which tests on Linux | File names have no spaces | TC-STU-03 |

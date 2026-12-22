@@ -63,7 +63,7 @@ test.describe('Students', () => {
     await page.goto('/students.html');
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download all marks' }).click();
-    expect((await download).suggestedFilename()).toBe('All marks.csv');
+    expect((await download).suggestedFilename()).toBe('All-marks.csv');
     const text = fs.readFileSync(await (await download).path(), 'utf8');
     const rows = text.split('\r\n').map((line) => line.replace('\uFEFF', '').slice(1, -1).split('","'));
 

@@ -120,7 +120,8 @@ export function downloadCsv(fileName, lines) {
   const csv = lines.map((line) => line.map(csvCell).join(',')).join('\r\n');
   // The first character tells Excel that the file is UTF-8.
   const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv' }));
-  el('a', { href: url, download: fileName }).click();
+  // Some browsers change a space in a file name, so there is none.
+  el('a', { href: url, download: fileName.replaceAll(' ', '-') }).click();
   URL.revokeObjectURL(url);
 }
 

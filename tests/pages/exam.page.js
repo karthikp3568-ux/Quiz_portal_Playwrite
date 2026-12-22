@@ -97,6 +97,7 @@ class ExamPage {
   async leaveFullScreen() {
     await this.waitForFullScreen();
     await this.page.evaluate(() => document.exitFullscreen());
+    await this.backToExamButton.waitFor(); // the page notices it a moment later
   }
 
   // Tries to copy, paste and so on, and returns what the page did not stop. The events are made here,
