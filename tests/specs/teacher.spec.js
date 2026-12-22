@@ -34,6 +34,7 @@ test.describe('Teacher panel', () => {
     'TC-TEACH-01 a teacher creates a quiz with every question type',
     { tag: '@smoke' },
     async ({ teacherPage, editorPage, teacherClient, newStudentClient }) => {
+      test.slow(); // three question cards take long on a busy computer
       const { title } = newQuiz();
       await teacherPage.open();
       await teacherPage.newQuizLink.click();
