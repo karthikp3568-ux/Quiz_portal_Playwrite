@@ -88,8 +88,14 @@ class ExamPage {
     });
   }
 
+  // Full screen takes a moment, and on a fast computer the exam is ready before it.
+  async waitForFullScreen() {
+    await this.page.waitForFunction(() => Boolean(document.fullscreenElement));
+  }
+
   // What Esc or F11 does.
   async leaveFullScreen() {
+    await this.waitForFullScreen();
     await this.page.evaluate(() => document.exitFullscreen());
   }
 

@@ -17,7 +17,8 @@ module.exports = defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   workers: 3, // more browsers at once run out of memory on a 16 GB computer and time out
-  reporter: [['list'], ['html', { open: 'never' }]],
+  // On GitHub, "github" writes the name of a failed test on the page of the run.
+  reporter: [['list'], ['html', { open: 'never' }], ...(process.env.CI ? [['github']] : [])],
   use: {
     baseURL: `http://localhost:${PORT}`,
     screenshot: 'only-on-failure',

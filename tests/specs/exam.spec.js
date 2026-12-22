@@ -449,10 +449,9 @@ test.describe('Start screen and safe saving', () => {
   test('TC-EXAM-31 the exam runs in full screen, and the questions are hidden outside it', async ({
     signedIn,
     examPage,
-    page,
   }) => {
     await examPage.open(testingQuiz.id);
-    expect(await page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
+    await examPage.waitForFullScreen();
     await examPage.choose(correctOption(first));
 
     await examPage.leaveFullScreen();
@@ -461,7 +460,7 @@ test.describe('Start screen and safe saving', () => {
     await expect(examPage.timer).toBeVisible(); // the time keeps running
     await examPage.backToExamButton.click();
 
-    expect(await page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
+    await examPage.waitForFullScreen();
     await expect(examPage.option(correctOption(first))).toBeChecked();
     await expect(examPage.leftNote).toContainText('1 time.');
   });
