@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How this portal is tested - Quiz Portal</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/student.css" />
+    <link rel="stylesheet" href="/css/teacher.css" />
+    <script src="/js/theme.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="32" height="32" /> Quiz Portal</a>
+      <div class="topbar-actions">
+        <button
+          id="theme-toggle"
+          class="icon-button"
+          type="button"
+          aria-label="Dark mode"
+          title="Dark mode"
+          aria-pressed="false"
+        >
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
+        </button>
+      </div>
+    </header>
+    <main>
+      <a class="back" href="/"
+        ><svg class="icon" aria-hidden="true"><use href="/icons.svg#back" /></svg> Back to the portal</a
+      >
+      <h1>How this portal is tested</h1>
+      <p>
+        Playwright opens the portal in real browsers, uses it like a student or a teacher, and checks what
+        happens. This page shows the last complete run of all tests.
+      </p>
+      <p id="notice" class="notice" role="status" hidden></p>
+      <p id="error" class="error" role="alert"></p>
+
+      <div id="results" hidden>
+        <p id="run-date" class="hint"></p>
+        <dl class="stats">
+          <div class="card">
+            <dt>Test cases</dt>
+            <dd id="cases" data-testid="cases"></dd>
+          </div>
+          <div class="card">
+            <dt>Tests run</dt>
+            <dd id="runs" data-testid="runs"></dd>
+          </div>
+          <div class="card">
+            <dt>Passed</dt>
+            <dd id="passed" class="good" data-testid="passed"></dd>
+          </div>
+          <div class="card">
+            <dt>Failed</dt>
+            <dd id="failed" data-testid="failed"></dd>
+          </div>
+          <div class="card">
+            <dt>Time</dt>
+            <dd id="time" data-testid="time"></dd>
+          </div>
+        </dl>
+        <p class="hint">Most test cases run once in each browser, so there are more tests than test cases.</p>
+
+        <h2 id="browsers-title">Results by browser</h2>
+        <div>
+          <table class="card" aria-labelledby="browsers-title">
+            <thead>
+              <tr>
+                <th>Browser</th>
+                <th>Tests</th>
+                <th>Passed</th>
+                <th>Failed</th>
+              </tr>
+            </thead>
+            <tbody id="browsers"></tbody>
+          </table>
+        </div>
+
+        <h2 id="features-title">Results by feature</h2>
+        <p class="hint">Open a feature to see its test cases.</p>
+        <div id="features" class="stack"></div>
+      </div>
+
+      <h2 id="playwright-title">What Playwright does here</h2>
+      <ul class="quiz-list" aria-labelledby="playwright-title">
+        <li class="card">
+          <h3>Waits by itself</h3>
+          <p>Every click and check waits until the page is ready, so no test uses a fixed pause.</p>
+          <p class="hint">Used in every browser test</p>
+        </li>
+        <li class="card">
+          <h3>Controls the clock</h3>
+          <p>
+            Five minutes of exam time pass in a moment, so the timer and the automatic submit can be tested.
+          </p>
+          <p class="hint">Example: TC-TIME-03</p>
+        </li>
+        <li class="card">
+          <h3>Breaks the connection</h3>
+          <p>Requests are stopped on purpose, to check that no answer is lost without a message.</p>
+          <p class="hint">Example: TC-EXAM-13</p>
+        </li>
+        <li class="card">
+          <h3>Talks to the server directly</h3>
+          <p>API tests send what a cheating student could send, and the server must refuse it.</p>
+          <p class="hint">Example: TC-API-05</p>
+        </li>
+        <li class="card">
+          <h3>Plays several people</h3>
+          <p>A teacher and a student use the portal at the same time, each in a separate browser window.</p>
+          <p class="hint">Example: TC-FLOW-01</p>
+        </li>
+        <li class="card">
+          <h3>Uses several browsers</h3>
+          <p>The same tests run in Chromium, Firefox, WebKit (Safari's engine) and on a mobile screen.</p>
+          <p class="hint">Set once, for the whole suite</p>
+        </li>
+        <li class="card">
+          <h3>Checks accessibility</h3>
+          <p>The axe scanner looks for problems such as weak contrast or fields without a label.</p>
+          <p class="hint">Example: TC-A11Y-04</p>
+        </li>
+        <li class="card">
+          <h3>Records failures</h3>
+          <p>A failed test keeps a screenshot and a trace, which replays the test step by step.</p>
+          <p class="hint">Open them with: npm run report</p>
+        </li>
+        <li class="card">
+          <h3>Runs from this portal</h3>
+          <p>
+            A teacher can start any kind of testing from the portal, from unit tests to a load test, and watch
+            each result arrive.
+          </p>
+          <p class="hint"><a href="/test-runner.html">Run tests</a> (teachers)</p>
+        </li>
+      </ul>
+    </main>
+    <script type="module" src="/js/testing.js"></script>
+  </body>
+</html>

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sign in - Quiz Portal</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <script src="/js/theme.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <span class="brand"><img src="/favicon.svg" alt="" width="32" height="32" /> Quiz Portal</span>
+      <div class="topbar-actions">
+        <button
+          id="theme-toggle"
+          class="icon-button"
+          type="button"
+          aria-label="Dark mode"
+          title="Dark mode"
+          aria-pressed="false"
+        >
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
+        </button>
+      </div>
+    </header>
+    <main class="entry">
+      <div id="poster" class="poster"></div>
+      <div class="entry-form">
+        <h1>Sign in</h1>
+        <p class="lead">Take your quizzes, see how you did and what to practise next.</p>
+        <p id="notice" class="notice" role="status" hidden></p>
+        <form id="login-form" method="post" novalidate>
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="username" autofocus />
+          <label for="password">Password</label>
+          <div class="password-field">
+            <input id="password" name="password" type="password" autocomplete="current-password" />
+            <button
+              class="password-toggle quiet"
+              type="button"
+              aria-controls="password"
+              aria-label="Show characters"
+            >
+              Show
+            </button>
+          </div>
+          <p id="error" class="error" role="alert"></p>
+          <button id="submit" class="primary wide" type="submit">Sign in</button>
+        </form>
+        <p>New student? <a href="/register.html">Create an account</a></p>
+        <section id="demo" class="demo-box" aria-labelledby="demo-title" hidden>
+          <h2 id="demo-title">Just trying it out?</h2>
+          <button type="button" data-role="student">
+            Continue as Quick Tester
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#forward" /></svg>
+          </button>
+          <button type="button" data-role="teacher">
+            Continue as Demo Teacher
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#forward" /></svg>
+          </button>
+        </section>
+        <p>Forgot your password? Ask your teacher.</p>
+        <p><a href="/testing.html">How this portal is tested</a></p>
+      </div>
+    </main>
+    <script type="module" src="/js/login.js"></script>
+  </body>
+</html>

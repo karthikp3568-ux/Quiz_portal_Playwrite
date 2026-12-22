@@ -1,0 +1,807 @@
+/* Colours, type and the parts every page uses.
+   Two rules hold the design together:
+   - every quiz has its own poster (js/cover.js), shown wherever the quiz appears
+   - yellow is only used for the next step on a page */
+
+:root {
+  color-scheme: light;
+  --page: #f3f5f7;
+  --surface: #ffffff;
+  --sunken: #eef1f6;
+  --ink: #1d2440;
+  --muted: #545b76;
+  --line: #d9deea;
+  --field-line: #7a819b;
+  --accent: #2a48c2;
+  --on-accent: #ffffff;
+  --accent-tint: #e7ecff;
+  --yellow: #ffc53d;
+  --yellow-edge: #c98a00;
+  --on-yellow: #1d2440;
+  --good: #14684a;
+  --good-fill: #1f9d70;
+  --good-tint: #d9f5e7;
+  --bad: #b02a1c;
+  --bad-fill: #e4572e;
+  --bad-tint: #fde6df;
+  --warn: #744700;
+  --warn-tint: #ffefc7;
+  --shadow: 0 1px 2px rgb(29 36 64 / 0.06), 0 8px 24px rgb(29 36 64 / 0.07);
+  --round: 20px;
+  --round-small: 12px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #12181f;
+  --surface: #1d2632;
+  --sunken: #161e28;
+  --ink: #eef1f8;
+  --muted: #afb8cb;
+  --line: #354256;
+  --field-line: #8592ab;
+  --accent: #a9bcff;
+  --on-accent: #16204a;
+  --accent-tint: #28365f;
+  --yellow-edge: #b27a00;
+  --good: #82e0b4;
+  --good-fill: #3fc08d;
+  --good-tint: #173c2d;
+  --bad: #ffab9c;
+  --bad-fill: #f47a57;
+  --bad-tint: #4a251d;
+  --warn: #ffd479;
+  --warn-tint: #43330f;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.25);
+}
+
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html {
+  scroll-padding: 1.5rem 0 7rem; /* keeps the focused field clear of the bar at the bottom */
+}
+body {
+  margin: 0;
+  overflow-wrap: anywhere; /* a very long word never pushes the page wider than the screen */
+  background: var(--page);
+  color: var(--ink);
+  font:
+    16px/1.55 'Segoe UI Variable Text',
+    'Segoe UI',
+    system-ui,
+    sans-serif;
+}
+
+h1,
+h2,
+h3,
+.headline,
+.big,
+.brand {
+  font-family: ui-rounded, 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+h1 {
+  margin: 0 0 0.5rem;
+  font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.2rem);
+}
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.3rem;
+}
+h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+p {
+  margin: 0.5rem 0;
+}
+a {
+  color: var(--accent);
+  text-underline-offset: 0.18em;
+}
+.big {
+  font-size: 1.25rem;
+}
+.hint,
+.optional {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.optional {
+  font-weight: 400;
+}
+.lead {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 650;
+}
+
+main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+main > * + section,
+main > div > * + section {
+  margin-top: 2rem;
+}
+.card {
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  background: var(--surface);
+}
+
+/* ---------- header ---------- */
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.brand,
+.topbar-actions,
+.user {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.brand {
+  color: var(--ink);
+  font-size: 1.1rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.user {
+  margin-right: 0.4rem;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.topnav {
+  display: flex;
+  gap: 0.25rem;
+  margin-right: auto;
+}
+.topnav a {
+  padding: 0.4rem 0.75rem;
+  border-radius: var(--round-small);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.topnav [aria-current] {
+  background: var(--accent-tint);
+}
+/* Line breaks a teacher typed in a question stay visible. */
+.multiline {
+  white-space: pre-wrap;
+}
+.narrow {
+  max-width: 640px;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+
+/* ---------- posters ---------- */
+
+.cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.thumb,
+.avatar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+/* A strip of the quiz's poster behind the top of the page. */
+.band {
+  height: 168px;
+  overflow: hidden;
+}
+.on-band {
+  position: relative;
+  margin-top: -96px;
+  padding-top: 0;
+}
+
+/* ---------- buttons ---------- */
+
+button,
+.button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.45rem 1.1rem;
+  border: 1.5px solid var(--field-line);
+  border-radius: var(--round-small);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+button:hover:enabled,
+.button:hover {
+  border-color: var(--ink);
+}
+.primary {
+  border-color: var(--yellow-edge);
+  background: var(--yellow);
+  color: var(--on-yellow);
+  box-shadow: 0 3px 0 var(--yellow-edge);
+}
+.primary:active:not(:disabled) {
+  box-shadow: 0 1px 0 var(--yellow-edge);
+  translate: 0 2px;
+}
+.danger {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+.quiet,
+.icon-button {
+  border-color: transparent;
+  background: none;
+}
+.icon-button {
+  flex: none;
+  width: 44px;
+  padding: 0;
+}
+.link {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+}
+.wide {
+  width: 100%;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+#theme-toggle[aria-pressed='true'] .icon {
+  fill: var(--yellow);
+  stroke: var(--yellow);
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.icon {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+}
+
+/* ---------- forms ---------- */
+
+label {
+  display: block;
+  margin-top: 1rem;
+  font-weight: 600;
+}
+input:not([type='radio'], [type='checkbox']),
+select,
+textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.8rem;
+  border: 1.5px solid var(--field-line);
+  border-radius: var(--round-small);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+textarea {
+  display: block;
+  resize: vertical;
+}
+input[type='radio'],
+input[type='checkbox'] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+label + input,
+label > select,
+label > textarea,
+label > input[type='number'],
+.password-field {
+  margin-top: 0.3rem;
+}
+.password-field {
+  position: relative;
+}
+.password-field input {
+  padding-right: 5rem;
+}
+.password-toggle {
+  position: absolute;
+  inset: 0 0 0 auto;
+  color: var(--accent);
+}
+.filters {
+  display: flex;
+  gap: 1rem;
+}
+.filters label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  white-space: nowrap;
+}
+.filters select {
+  margin: 0;
+}
+
+/* ---------- messages ---------- */
+
+.error:not(:empty) {
+  padding: 0.7rem 1rem;
+  border-radius: var(--round-small);
+  background: var(--bad-tint);
+  color: var(--bad);
+  font-weight: 600;
+}
+.error:empty,
+.hint:empty {
+  display: none;
+}
+.notice {
+  padding: 0.7rem 1rem;
+  border-radius: var(--round-small);
+  background: var(--accent-tint);
+}
+.empty {
+  padding: 2rem;
+  border: 2px dashed var(--line);
+  border-radius: var(--round);
+  color: var(--muted);
+  text-align: center;
+}
+/* Appears only when loading takes longer than a moment. */
+.loading {
+  height: 240px;
+  border-radius: var(--round);
+  background: var(--line);
+  animation: appear 0.3s 0.4s both;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A rule with a tick once it is met. */
+.check-line,
+.card-check {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.check-line.done,
+.card-check.done,
+.done .card-check {
+  color: var(--good);
+}
+.check-line .icon {
+  visibility: hidden;
+}
+.check-line.done .icon {
+  visibility: visible;
+}
+
+.badge,
+.outcome,
+.fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.badge {
+  padding: 0.2rem 0.7rem 0.2rem 0.5rem;
+  border-radius: 999px;
+  background: var(--sunken);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.badge.running {
+  background: var(--warn-tint);
+  color: var(--warn);
+}
+.badge.passed {
+  background: var(--good-tint);
+  color: var(--good);
+}
+.badge.failed {
+  background: var(--bad-tint);
+  color: var(--bad);
+}
+.outcome {
+  font-weight: 650;
+}
+.good {
+  color: var(--good);
+}
+.bad {
+  color: var(--bad);
+}
+
+/* ---------- numbers, bars and tables ---------- */
+
+.meter {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--line);
+}
+.meter span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+.meter .passed {
+  background: var(--good-fill);
+}
+.meter .failed {
+  background: var(--bad-fill);
+}
+.percent {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 5rem;
+}
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  margin: 1rem 0 0;
+}
+.numbers dt {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.numbers dd {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1rem;
+}
+.section-head > h1,
+.section-head > h2 {
+  margin: 0;
+}
+
+table {
+  width: 100%;
+  border-spacing: 0;
+}
+table.card {
+  padding: 0.4rem 0;
+}
+th,
+td {
+  padding: 0.7rem 0.8rem;
+  text-align: left;
+}
+th:first-child,
+td:first-child {
+  padding-left: 1.5rem;
+}
+th {
+  color: var(--muted);
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+td {
+  border-top: 1px solid var(--line);
+  overflow-wrap: break-word;
+}
+
+/* ---------- sign in and registration ---------- */
+
+.entry {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem 3.5rem;
+  align-items: center;
+  max-width: 1040px;
+}
+.poster {
+  align-self: stretch;
+  min-height: 560px;
+  overflow: hidden;
+  border-radius: 28px;
+}
+.entry-form {
+  max-width: 400px;
+}
+.entry-form form {
+  margin-bottom: 1.25rem;
+}
+.entry-form .wide {
+  margin-top: 1.25rem;
+}
+.entry-form .hint,
+.check-line {
+  margin: 0.35rem 0 0;
+}
+.demo-box {
+  display: grid;
+  gap: 0.6rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+.demo-box h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.demo-box button {
+  justify-content: space-between;
+}
+
+/* ---------- dialogs and toasts ---------- */
+
+dialog {
+  width: min(480px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1.75rem;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 24px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.35);
+}
+dialog.wide {
+  width: min(880px, calc(100vw - 2rem));
+}
+dialog::backdrop {
+  background: rgb(15 20 35 / 0.6);
+}
+dialog .actions {
+  margin-top: 1.5rem;
+}
+.dialog-cover {
+  height: 84px;
+  margin: -1.75rem -1.75rem 1.5rem;
+  overflow: hidden;
+}
+.toast {
+  position: fixed;
+  bottom: 6rem;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  padding: 0.5rem 0.5rem 0.5rem 1.25rem;
+  border-radius: var(--round-small);
+  background: var(--ink);
+  color: var(--page);
+  translate: -50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    animation: rise 0.2s ease-out;
+  }
+  @keyframes rise {
+    from {
+      translate: 0 16px;
+    }
+  }
+}
+
+/* ---------- test report ---------- */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 1rem;
+}
+.stats dd {
+  margin: 0;
+  font-size: 1.8rem;
+  font-weight: 750;
+}
+details summary {
+  cursor: pointer;
+}
+details table {
+  margin-top: 1rem;
+}
+
+/* ---------- phones ---------- */
+
+@media (max-width: 760px) {
+  main {
+    padding: 1.25rem 1rem 3rem;
+  }
+  .on-band {
+    margin-top: -64px;
+    padding-top: 0;
+  }
+  .band {
+    height: 112px;
+  }
+  .card {
+    padding: 1.15rem;
+  }
+  .topbar {
+    padding: 0.5rem 1rem;
+  }
+  .topbar-actions {
+    gap: 0.25rem;
+  }
+  .topbar:has(.topnav) {
+    flex-wrap: wrap;
+  }
+  .topnav {
+    order: 3;
+    width: 100%;
+  }
+  .user span:last-child {
+    display: none;
+  }
+  #logout {
+    padding: 0.45rem 0.6rem;
+  }
+  .entry {
+    grid-template-columns: 1fr;
+  }
+  .entry-form {
+    max-width: none;
+  }
+  .poster {
+    height: 112px;
+    min-height: 0;
+  }
+  .filters {
+    display: grid;
+    width: 100%;
+  }
+  .filters label {
+    grid-template-columns: 6rem 1fr;
+  }
+
+  /* Each table row becomes a card, with the column name beside every value. */
+  table,
+  tbody,
+  tr {
+    display: block;
+  }
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  table.card {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  tr {
+    margin-bottom: 0.75rem;
+    padding: 1rem 1.15rem;
+    border: 1px solid var(--line);
+    border-radius: var(--round);
+    background: var(--surface);
+  }
+  td,
+  td:first-child {
+    display: flex;
+    flex-wrap: wrap; /* a value too wide for the phone moves below its label */
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding: 0.25rem 0;
+    border: 0;
+  }
+  td::before {
+    flex: none;
+    color: var(--muted);
+    content: attr(data-label);
+  }
+  td:first-child {
+    font-size: 1.05rem;
+    font-weight: 650;
+  }
+  td:first-child::before {
+    content: none;
+  }
+}
+
+/* ---------- "Print or save as PDF": always light, without buttons and links ---------- */
+
+@media print {
+  :root[data-theme] {
+    color-scheme: light;
+    --page: #ffffff;
+    --surface: #ffffff;
+    --sunken: #ffffff;
+    --ink: #000000;
+    --muted: #444444;
+    --line: #bbbbbb;
+    --good: #14684a;
+    --bad: #b02a1c;
+  }
+  .topbar,
+  .band,
+  .back,
+  button {
+    display: none;
+  }
+  main,
+  .on-band {
+    margin: 0;
+    padding: 0;
+  }
+  .card {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+}

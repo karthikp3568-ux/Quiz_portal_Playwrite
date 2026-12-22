@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Quiz results - Quiz Portal</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/teacher.css" />
+    <script src="/js/theme.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="32" height="32" /> Quiz Portal</a>
+      <div class="topbar-actions">
+        <a id="user" class="user" href="/account.html" title="Your account"></a>
+        <button
+          id="theme-toggle"
+          class="icon-button"
+          type="button"
+          aria-label="Dark mode"
+          title="Dark mode"
+          aria-pressed="false"
+        >
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
+        </button>
+        <button id="logout" class="quiet" type="button">Sign out</button>
+      </div>
+    </header>
+    <div id="band" class="band"></div>
+    <main class="on-band">
+      <section class="card">
+        <a class="back" href="/teacher.html"
+          ><svg class="icon" aria-hidden="true"><use href="/icons.svg#back" /></svg> Back to teacher panel</a
+        >
+        <div class="section-head">
+          <h1 id="quiz-title">Quiz results</h1>
+          <div id="tools" class="actions" hidden>
+            <a id="edit" class="button"
+              ><svg class="icon" aria-hidden="true"><use href="/icons.svg#edit" /></svg> Edit quiz</a
+            >
+            <button id="download" type="button">
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#download" /></svg> Download as CSV
+            </button>
+          </div>
+        </div>
+        <p id="notice" class="notice" role="status" hidden></p>
+        <p id="error" class="error" role="alert"></p>
+        <div id="regrade-box" class="notice" hidden>
+          <p id="regrade-text"></p>
+          <button id="regrade" type="button">Mark again</button>
+        </div>
+        <dl id="numbers" class="numbers" hidden>
+          <div>
+            <dt>Submissions</dt>
+            <dd id="submissions" data-testid="submissions"></dd>
+          </div>
+          <div>
+            <dt>Average score</dt>
+            <dd id="average" data-testid="average"></dd>
+          </div>
+          <div>
+            <dt>Pass rate</dt>
+            <dd id="pass-rate" data-testid="pass-rate"></dd>
+          </div>
+          <div>
+            <dt>Pass mark</dt>
+            <dd id="pass-mark"></dd>
+          </div>
+        </dl>
+      </section>
+      <div id="content" hidden>
+        <div id="overview" class="results-overview">
+          <section class="card" aria-labelledby="spread-title">
+            <h2 id="spread-title">How the scores are spread</h2>
+            <p id="spread-text" class="hint"></p>
+            <div id="spread" class="spread" aria-hidden="true"></div>
+          </section>
+          <section class="card" aria-labelledby="teach-title">
+            <h2 id="teach-title">Worth explaining again</h2>
+            <p id="teach-text" class="hint"></p>
+            <ol id="teach" class="teach"></ol>
+          </section>
+        </div>
+        <section aria-labelledby="questions-title">
+          <h2 id="questions-title">Question analysis</h2>
+          <table class="card" role="table" aria-labelledby="questions-title">
+            <thead>
+              <tr>
+                <th>Question</th>
+                <th>Asked</th>
+                <th>Correct</th>
+                <th>Correct rate</th>
+              </tr>
+            </thead>
+            <tbody id="questions"></tbody>
+          </table>
+        </section>
+        <section aria-labelledby="students-title">
+          <div class="section-head">
+            <h2 id="students-title">Students</h2>
+            <div class="filters">
+              <label
+                >Show
+                <select id="student-filter">
+                  <option value="" data-name="Everyone"></option>
+                  <option value="not-taken" data-name="Not taken"></option>
+                  <option value="writing" data-name="Writing"></option>
+                  <option value="passed" data-name="Passed"></option>
+                  <option value="failed" data-name="Failed"></option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <table class="card" role="table" aria-labelledby="students-title">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Status</th>
+                <th>Best score</th>
+                <th>Attempts</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="students"></tbody>
+          </table>
+          <p id="no-students" class="empty" hidden></p>
+        </section>
+        <section aria-labelledby="attempts-title">
+          <h2 id="attempts-title">Student attempts</h2>
+          <p id="no-attempts" class="empty" hidden>No student has submitted this quiz yet.</p>
+          <table id="attempts-table" class="card" role="table" aria-labelledby="attempts-title">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Submitted</th>
+                <th>Score</th>
+                <th>Outcome</th>
+                <th>Answers</th>
+              </tr>
+            </thead>
+            <tbody id="attempts"></tbody>
+          </table>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="/js/quiz-results.js"></script>
+  </body>
+</html>

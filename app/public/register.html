@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Create account - Quiz Portal</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <script src="/js/theme.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <span class="brand"><img src="/favicon.svg" alt="" width="32" height="32" /> Quiz Portal</span>
+      <div class="topbar-actions">
+        <button
+          id="theme-toggle"
+          class="icon-button"
+          type="button"
+          aria-label="Dark mode"
+          title="Dark mode"
+          aria-pressed="false"
+        >
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
+        </button>
+      </div>
+    </header>
+    <main class="entry">
+      <div id="poster" class="poster"></div>
+      <div class="entry-form">
+        <h1>Create account</h1>
+        <form id="register-form" method="post" novalidate>
+          <label for="name">Full name</label>
+          <input
+            id="name"
+            name="name"
+            autocomplete="name"
+            maxlength="100"
+            aria-describedby="name-hint"
+            autofocus
+          />
+          <p id="name-hint" class="hint">Your name also makes the pattern you see on this page.</p>
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="username" />
+          <label for="password">Password</label>
+          <div class="password-field">
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="new-password"
+              aria-describedby="password-hint"
+            />
+            <button
+              class="password-toggle quiet"
+              type="button"
+              aria-controls="password"
+              aria-label="Show characters"
+            >
+              Show
+            </button>
+          </div>
+          <p id="password-hint" class="check-line">
+            8 to 128 characters <svg class="icon" aria-hidden="true"><use href="/icons.svg#check" /></svg>
+          </p>
+          <label for="confirmPassword">Confirm password</label>
+          <div class="password-field">
+            <input
+              id="confirmPassword"
+              name="confirmPassword"
+              type="password"
+              autocomplete="new-password"
+              aria-describedby="confirm-hint"
+            />
+            <button
+              class="password-toggle quiet"
+              type="button"
+              aria-controls="confirmPassword"
+              aria-label="Show characters"
+            >
+              Show
+            </button>
+          </div>
+          <p id="confirm-hint" class="check-line">
+            The same password again <svg class="icon" aria-hidden="true"><use href="/icons.svg#check" /></svg>
+          </p>
+          <p id="error" class="error" role="alert"></p>
+          <button id="submit" class="primary wide" type="submit">Create account</button>
+        </form>
+        <p>Already registered? <a href="/">Sign in</a></p>
+      </div>
+    </main>
+    <script type="module" src="/js/register.js"></script>
+  </body>
+</html>

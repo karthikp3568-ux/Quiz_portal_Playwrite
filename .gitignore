@@ -1,0 +1,8 @@
+node_modules/
+test-results/
+playwright-report/
+app/public/test-summary.json
+*.db
+*.db-shm
+*.db-wal
+web-run/

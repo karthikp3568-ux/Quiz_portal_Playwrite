@@ -1,0 +1,7 @@
+node_modules/
+playwright-report/
+test-results/
+app/public/test-summary.json
+package-lock.json
+*.md
+web-run/

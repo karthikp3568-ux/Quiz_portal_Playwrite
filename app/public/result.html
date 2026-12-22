@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Result - Quiz Portal</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/question.css" />
+    <link rel="stylesheet" href="/css/student.css" />
+    <script src="/js/theme.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="32" height="32" /> Quiz Portal</a>
+      <div class="topbar-actions">
+        <a id="user" class="user" href="/account.html" title="Your account"></a>
+        <button
+          id="theme-toggle"
+          class="icon-button"
+          type="button"
+          aria-label="Dark mode"
+          title="Dark mode"
+          aria-pressed="false"
+        >
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
+        </button>
+        <button id="logout" class="quiet" type="button">Sign out</button>
+      </div>
+    </header>
+    <div id="band" class="band"></div>
+    <main class="on-band">
+      <section class="card result">
+        <a id="back" class="back" href="/dashboard.html"
+          ><svg class="icon" aria-hidden="true"><use href="/icons.svg#back" /></svg> Back to dashboard</a
+        >
+        <p id="notice" class="notice" role="status" hidden></p>
+        <p id="error" class="error" role="alert"></p>
+        <div class="result-top">
+          <div id="dial" class="dial" hidden>
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="dial-track" cx="60" cy="60" r="50" />
+              <circle id="dial-fill" class="dial-fill" cx="60" cy="60" r="50" pathLength="100" />
+              <path id="dial-mark" class="dial-mark" d="M60 2v16" />
+            </svg>
+            <strong id="percent" data-testid="percent"></strong>
+          </div>
+          <div>
+            <h1 id="quiz-title">Result</h1>
+            <p id="headline" class="headline"></p>
+            <p id="message"></p>
+            <dl id="summary" class="numbers" hidden>
+              <div>
+                <dt>Score</dt>
+                <dd id="score" data-testid="score"></dd>
+              </div>
+              <div>
+                <dt>Pass mark</dt>
+                <dd id="pass-mark"></dd>
+              </div>
+              <div>
+                <dt>Outcome</dt>
+                <dd id="outcome" data-testid="outcome"></dd>
+              </div>
+              <div>
+                <dt>Submitted</dt>
+                <dd id="submitted"></dd>
+              </div>
+              <div>
+                <dt>Student</dt>
+                <dd id="student"></dd>
+              </div>
+            </dl>
+          </div>
+          <figure id="pinned" class="pinned" hidden>
+            <div id="pinned-cover"></div>
+            <figcaption id="pinned-text"></figcaption>
+          </figure>
+        </div>
+      </section>
+      <section id="step" class="card step-card" aria-labelledby="step-title" hidden>
+        <div id="step-cover" class="step-cover"></div>
+        <div>
+          <h2 id="step-title"></h2>
+          <p id="step-text"></p>
+        </div>
+        <a id="step-link" class="button primary"></a>
+      </section>
+      <section id="review-section" aria-labelledby="review-title" hidden>
+        <div class="section-head">
+          <h2 id="review-title">Answer review</h2>
+          <div class="actions">
+            <button id="only-missed" type="button" aria-pressed="false" hidden></button>
+            <button id="print" type="button">
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#print" /></svg> Print or save as PDF
+            </button>
+          </div>
+        </div>
+        <p id="answers-hidden" class="notice" hidden></p>
+        <nav id="review-map" class="palette" aria-label="Go to a question"></nav>
+        <ol id="review" class="review" aria-label="Answer review"></ol>
+      </section>
+    </main>
+    <div id="confetti" class="confetti" aria-hidden="true"></div>
+    <script type="module" src="/js/result.js"></script>
+  </body>
+</html>

@@ -1,0 +1,89 @@
+/* How a question looks: shared by the exam, the result and the quiz editor. */
+
+/* The letter is drawn inside the radio button or checkbox itself. */
+#options,
+#preview {
+  counter-reset: option;
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 56px;
+  margin-top: 0.7rem;
+  padding: 0.6rem 1rem 0.6rem 0.7rem;
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  counter-increment: option;
+}
+.option span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.option:hover {
+  border-color: var(--field-line);
+}
+.option:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.option input {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1.5px solid var(--field-line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+  appearance: none;
+  cursor: pointer;
+}
+.option input[type='checkbox'] {
+  border-radius: 10px;
+}
+.option input::before {
+  content: counter(option, upper-alpha) / '';
+}
+.option input:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Numbered buttons that jump to a question. */
+.palette {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 0.5rem;
+}
+.palette > * {
+  position: relative;
+  padding: 0;
+}
+.palette .answered {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.palette [aria-current] {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4.5px var(--ink);
+}
+.palette .marked .icon {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--warn-tint);
+  color: var(--warn);
+  box-shadow: 0 0 0 1.5px var(--warn);
+}

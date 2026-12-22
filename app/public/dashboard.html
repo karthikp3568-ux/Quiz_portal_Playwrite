@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashboard - Quiz Portal</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/student.css" />
+    <script src="/js/theme.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="32" height="32" /> Quiz Portal</a>
+      <div class="topbar-actions">
+        <a id="user" class="user" href="/account.html" title="Your account"></a>
+        <button
+          id="theme-toggle"
+          class="icon-button"
+          type="button"
+          aria-label="Dark mode"
+          title="Dark mode"
+          aria-pressed="false"
+        >
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
+        </button>
+        <button id="logout" class="quiet" type="button">Sign out</button>
+      </div>
+    </header>
+    <main>
+      <h1 id="welcome">Welcome</h1>
+      <p id="error" class="error" role="alert"></p>
+      <div id="loading" class="loading" aria-hidden="true"></div>
+      <div id="content" hidden>
+        <div class="overview">
+          <section id="next" class="card next" aria-labelledby="next-title"></section>
+          <section class="card" aria-labelledby="progress-title">
+            <h2 id="progress-title">Your board</h2>
+            <p id="progress" class="big"></p>
+            <div id="board" class="board" aria-hidden="true"></div>
+            <p id="progress-details" class="hint"></p>
+          </section>
+        </div>
+        <section aria-labelledby="quizzes-title">
+          <div class="section-head">
+            <h2 id="quizzes-title">Available quizzes</h2>
+            <div class="filters">
+              <label>Search <input id="search" type="search" /></label>
+              <label
+                >Status
+                <select id="status">
+                  <option value="">All</option>
+                  <option value="not-started">Not started</option>
+                  <option value="in-progress">In progress</option>
+                  <option value="completed">Completed</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <p id="no-match" class="empty" role="status" hidden>No quizzes match your search.</p>
+          <ul id="quiz-list" class="quiz-list" aria-label="Quizzes"></ul>
+        </section>
+        <section id="history-section" aria-labelledby="history-title" hidden>
+          <h2 id="history-title">Attempt history</h2>
+          <table class="card" role="table" aria-labelledby="history-title">
+            <thead>
+              <tr>
+                <th>Quiz</th>
+                <th>Submitted</th>
+                <th>Score</th>
+                <th>Outcome</th>
+                <th>Result</th>
+              </tr>
+            </thead>
+            <tbody id="history"></tbody>
+          </table>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="/js/dashboard.js"></script>
+  </body>
+</html>

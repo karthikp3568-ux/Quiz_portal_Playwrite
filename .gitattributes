@@ -1,0 +1,3 @@
+# Keep Unix line endings on every computer: Prettier checks for them.
+* text=auto eol=lf
+*.png binary

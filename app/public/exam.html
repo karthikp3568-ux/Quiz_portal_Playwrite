@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Exam - Quiz Portal</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/question.css" />
+    <link rel="stylesheet" href="/css/student.css" />
+    <script src="/js/theme.js"></script>
+  </head>
+  <body>
+    <header class="topbar exam-bar">
+      <div class="exam-name">
+        <div id="cover" class="thumb"></div>
+        <h1 id="quiz-title">Exam</h1>
+        <span id="preview-badge" class="badge" hidden>Preview</span>
+      </div>
+      <div class="topbar-actions">
+        <div id="time" class="time" hidden>
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#clock" /></svg>
+          <span id="timer" class="timer" role="timer" aria-label="Time left">--:--</span>
+        </div>
+        <button
+          id="theme-toggle"
+          class="icon-button"
+          type="button"
+          aria-label="Dark mode"
+          title="Dark mode"
+          aria-pressed="false"
+        >
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
+        </button>
+      </div>
+    </header>
+    <main id="start" class="narrow" hidden>
+      <section class="card" aria-labelledby="start-title">
+        <div id="start-cover" class="start-cover"></div>
+        <p id="start-who" class="lead"></p>
+        <h2 id="start-title">Before you start</h2>
+        <p id="start-description"></p>
+        <ul id="start-rules" class="rules"></ul>
+        <p id="start-notice" class="notice" role="status" hidden></p>
+        <p id="start-error" class="error" role="alert"></p>
+        <div class="actions">
+          <button id="start-button" class="primary" type="button" hidden></button>
+          <a id="start-back" class="button" href="/dashboard.html">Back to dashboard</a>
+        </div>
+      </section>
+    </main>
+    <main id="exam" class="exam" hidden>
+      <p id="time-note" class="time-note" aria-live="polite"></p>
+      <section class="card question-card" aria-label="Current question">
+        <div class="exam-meta">
+          <p id="progress" class="lead"></p>
+          <p id="save-status" class="save-status" role="status"></p>
+        </div>
+        <fieldset id="question" tabindex="-1">
+          <legend id="question-text" class="multiline"></legend>
+          <p id="question-hint" class="hint"></p>
+          <div id="options"></div>
+        </fieldset>
+        <div class="question-tools">
+          <button id="review" class="quiet" type="button" aria-pressed="false" disabled>
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#flag" /></svg> Mark for review
+          </button>
+          <button id="clear" class="quiet" type="button" disabled>
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#cross" /></svg> Clear answer
+          </button>
+        </div>
+        <p id="error" class="error" role="alert"></p>
+        <div class="exam-steps">
+          <button id="previous" type="button" disabled>
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#back" /></svg> Previous
+          </button>
+          <button id="next" class="primary" type="button" disabled>
+            Next <svg class="icon" aria-hidden="true"><use href="/icons.svg#forward" /></svg>
+          </button>
+        </div>
+        <p id="keys" class="hint keys"></p>
+      </section>
+      <aside class="card" aria-labelledby="palette-title">
+        <h2 id="palette-title">Questions</h2>
+        <p id="answered" class="hint"></p>
+        <div class="meter" aria-hidden="true"><span id="answered-bar"></span></div>
+        <nav id="palette" class="palette" aria-label="Question palette"></nav>
+        <ul class="legend" aria-hidden="true">
+          <li><span class="key answered"></span> Answered</li>
+          <li><span class="key"></span> Open</li>
+          <li>
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#flag" /></svg> For review
+          </li>
+        </ul>
+        <button id="submit" class="wide" type="button" disabled>Submit exam</button>
+        <p class="hint">
+          Your answers are saved while you work. You can <a href="/dashboard.html">leave</a> and come back,
+          but the time keeps running.
+        </p>
+      </aside>
+    </main>
+    <dialog id="confirm" aria-labelledby="confirm-title">
+      <h2 id="confirm-title">Submit exam?</h2>
+      <p id="confirm-text" class="big"></p>
+      <p id="confirm-details"></p>
+      <p id="confirm-open-title" class="hint">Go back to a question:</p>
+      <div id="confirm-open" class="jump-list" role="group" aria-labelledby="confirm-open-title"></div>
+      <div class="actions">
+        <button id="confirm-submit" class="primary" type="button">Yes, submit</button>
+        <button id="confirm-cancel" type="button">Keep working</button>
+      </div>
+    </dialog>
+    <script type="module" src="/js/exam.js"></script>
+  </body>
+</html>

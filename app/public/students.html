@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Students - Quiz Portal</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/teacher.css" />
+    <script src="/js/theme.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="32" height="32" /> Quiz Portal</a>
+      <nav class="topnav" aria-label="Teacher pages">
+        <a href="/teacher.html">Quizzes</a>
+        <a href="/students.html" aria-current="page">Students</a>
+        <a href="/test-runner.html">Run tests</a>
+      </nav>
+      <div class="topbar-actions">
+        <a id="user" class="user" href="/account.html" title="Your account"></a>
+        <button
+          id="theme-toggle"
+          class="icon-button"
+          type="button"
+          aria-label="Dark mode"
+          title="Dark mode"
+          aria-pressed="false"
+        >
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
+        </button>
+        <button id="logout" class="quiet" type="button">Sign out</button>
+      </div>
+    </header>
+    <main>
+      <div class="section-head">
+        <h1>Students</h1>
+        <div class="filters">
+          <label>Find a student <input id="find" type="search" /></label>
+        </div>
+      </div>
+      <p class="hint">Forgot a password? Reset it here and tell the student the temporary password.</p>
+      <p id="notice" class="notice" role="status" hidden></p>
+      <p id="error" class="error" role="alert"></p>
+      <div id="loading" class="loading" aria-hidden="true"></div>
+      <table id="students-table" class="card" role="table" aria-label="Students" hidden>
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>Quizzes taken</th>
+            <th>Average</th>
+            <th>Password</th>
+          </tr>
+        </thead>
+        <tbody id="students"></tbody>
+      </table>
+      <p id="no-match" class="empty" hidden></p>
+    </main>
+    <dialog id="reset" aria-labelledby="reset-title">
+      <h2 id="reset-title">Reset password?</h2>
+      <div id="reset-ask">
+        <p id="reset-text"></p>
+        <div class="actions">
+          <button id="reset-confirm" class="primary" type="button">Yes, reset</button>
+          <button id="reset-cancel" type="button">Cancel</button>
+        </div>
+      </div>
+      <div id="reset-done" hidden>
+        <p>The new temporary password is shown only now. Give it to the student:</p>
+        <p id="temporary" class="big temporary" data-testid="temporary-password"></p>
+        <p class="hint">The student can change it on the Account page after signing in.</p>
+        <div class="actions"><button id="reset-close" class="primary" type="button">Done</button></div>
+      </div>
+    </dialog>
+    <script type="module" src="/js/students.js"></script>
+  </body>
+</html>

@@ -1,0 +1,143 @@
+// Checks every page against the WCAG 2.2 AA rules that axe can test, in light and dark mode.
+const { AxeBuilder } = require('@axe-core/playwright');
+const { test, expect, loginAsTeacher } = require('../support/fixtures');
+const { testingQuiz, mixedQuiz, correctOption } = require('../support/test-data');
+
+const RULES = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+async function expectAccessible(page) {
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((name) => {
+      document.documentElement.dataset.theme = name;
+    }, theme);
+    const { violations } = await new AxeBuilder({ page }).withTags(RULES).analyze();
+    const problems = violations.map(({ id, nodes }) => `${id}: ${nodes.map((n) => n.target).join(' | ')}`);
+    expect(problems, `${theme} mode`).toEqual([]);
+  }
+}
+
+test.describe('Accessibility', () => {
+  // A scan reads the whole page, and some tests need up to eight of them.
+  test.describe.configure({ timeout: 90_000 });
+
+  test('TC-A11Y-01 login page', async ({ loginPage, page }) => {
+    await loginPage.open();
+    await loginPage.signIn('', '');
+    await expect(loginPage.error).toBeVisible();
+    await expect(loginPage.demoStudentButton).toBeVisible();
+    await expectAccessible(page);
+  });
+
+  test('TC-A11Y-02 registration page', async ({ registerPage, page }) => {
+    await registerPage.open();
+    await expectAccessible(page);
+  });
+
+  test('TC-A11Y-03 dashboard with every quiz status', async ({
+    signedIn,
+    dashboardPage,
+    examPage,
+    resultPage,
+    page,
+  }) => {
+    await examPage.open(testingQuiz.id);
+    await examPage.submit();
+    await expect(resultPage.score).toBeVisible();
+    await examPage.open(mixedQuiz.id);
+    await dashboardPage.open();
+    await expect(dashboardPage.historyRows).toHaveCount(1);
+    await expectAccessible(page);
+  });
+
+  test('TC-A11Y-04 exam page with every question type and the submit dialog', async ({
+    signedIn,
+    examPage,
+    page,
+  }) => {
+    await page.goto(`/exam.html?quiz=${mixedQuiz.id}`);
+    await expect(examPage.startButton).toBeVisible();
+    await expectAccessible(page); // the start screen
+    await examPage.start();
+    await examPage.choose(correctOption(mixedQuiz.questions[0]));
+    await examPage.andSave(() => examPage.reviewButton.click(), 'review');
+    for (const number of [1, 2, 4]) {
+      await examPage.paletteButton(number).click();
+      await expectAccessible(page);
+    }
+    await examPage.submitButton.click();
+    await expect(examPage.dialog).toBeVisible();
+    await expectAccessible(page);
+  });
+
+  test('TC-A11Y-05 result page', async ({ signedIn, examPage, resultPage, page }) => {
+    await examPage.open(testingQuiz.id);
+    await examPage.choose(correctOption(testingQuiz.questions[0]));
+    await examPage.submit();
+    await expect(resultPage.reviewItems.first()).toBeVisible();
+    await expectAccessible(page);
+  });
+
+  test('TC-A11Y-06 teacher panel', async ({ createQuiz, teacherPage, page }) => {
+    const draft = await createQuiz({ published: false });
+    await loginAsTeacher(page.request);
+    await teacherPage.open();
+    await expect(teacherPage.row(draft.title)).toBeVisible();
+    await expectAccessible(page);
+  });
+
+  test('TC-A11Y-07 quiz editor with every question type and the question bank', async ({
+    editorPage,
+    page,
+  }) => {
+    await loginAsTeacher(page.request);
+    await editorPage.open(mixedQuiz.id);
+    await expect(editorPage.questions).toHaveCount(mixedQuiz.questions.length);
+    await expectAccessible(page);
+
+    await editorPage.bankButton.click();
+    await expect(editorPage.bank).toBeVisible();
+    await expectAccessible(page);
+  });
+
+  test('TC-A11Y-08 quiz results page', async ({ page }) => {
+    await loginAsTeacher(page.request);
+    await page.goto(`/quiz-results.html?quiz=${testingQuiz.id}`);
+    await expect(page.getByTestId('submissions')).toBeVisible();
+    await expectAccessible(page);
+  });
+
+  test('TC-A11Y-09 students page with the reset dialog', async ({ student, page }) => {
+    await loginAsTeacher(page.request);
+    await page.goto('/students.html');
+    await page.getByLabel('Find a student').fill(student.email);
+    await expectAccessible(page);
+    await page.getByRole('button', { name: `Reset password of ${student.name}` }).click();
+    await expectAccessible(page);
+  });
+
+  test('TC-A11Y-10 account page with an error', async ({ signedIn, page }) => {
+    await page.goto('/account.html');
+    await page.getByRole('button', { name: 'Change password' }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+    await expectAccessible(page);
+  });
+
+  test('TC-A11Y-11 test report page', async ({ page }) => {
+    await page.goto('/testing.html');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expectAccessible(page);
+  });
+
+  test('TC-A11Y-13 run tests page with every kind of testing', async ({ page }) => {
+    await loginAsTeacher(page.request);
+    await page.goto('/test-runner.html');
+    await expect(page.getByRole('button', { name: 'Run Smoke testing' })).toBeVisible({ timeout: 30_000 });
+    await expectAccessible(page);
+  });
+
+  test('TC-A11Y-12 page not found', async ({ page }) => {
+    const response = await page.goto('/no-such-page.html');
+    expect(response.status()).toBe(404);
+    await expectAccessible(page);
+  });
+});

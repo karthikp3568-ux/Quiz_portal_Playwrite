@@ -1,0 +1,410 @@
+const { test, expect } = require('../support/fixtures');
+const { testingQuiz, mixedQuiz, correctOption } = require('../support/test-data');
+const { ExamPage } = require('../pages/exam.page');
+
+const [first, second, third] = testingQuiz.questions;
+
+test.describe('Taking an exam', () => {
+  test.beforeEach(async ({ signedIn, examPage }) => {
+    await examPage.open(testingQuiz.id);
+  });
+
+  test(
+    'TC-EXAM-01 the exam opens on question 1 with nothing selected',
+    { tag: '@smoke' },
+    async ({ examPage }) => {
+      await expect(examPage.progress).toHaveText(`Question 1 of ${testingQuiz.questions.length}`);
+      await expect(examPage.question(first.text)).toBeVisible();
+      await expect(examPage.options).toHaveCount(first.options.length);
+      for (const option of first.options) {
+        await expect(examPage.option(option)).not.toBeChecked();
+      }
+    }
+  );
+
+  test('TC-EXAM-02 Previous is off on the first question and Next on the last', async ({ examPage }) => {
+    await expect(examPage.previousButton).toBeDisabled();
+    await expect(examPage.nextButton).toBeEnabled();
+
+    await examPage.paletteButton(testingQuiz.questions.length).click();
+    await expect(examPage.previousButton).toBeEnabled();
+    await expect(examPage.nextButton).toBeDisabled();
+  });
+
+  test('TC-EXAM-03 an answer is kept when moving between questions', async ({ examPage }) => {
+    await examPage.choose(first.options[0]);
+    await examPage.nextButton.click();
+    await expect(examPage.question(second.text)).toBeVisible();
+
+    await examPage.previousButton.click();
+    await expect(examPage.option(first.options[0])).toBeChecked();
+  });
+
+  test('TC-EXAM-04 a student can change an answer', async ({ examPage }) => {
+    await examPage.choose(first.options[0]);
+    await examPage.choose(first.options[1]);
+
+    await expect(examPage.option(first.options[0])).not.toBeChecked();
+    await expect(examPage.option(first.options[1])).toBeChecked();
+  });
+
+  test('TC-EXAM-05 the palette jumps to a question and shows its status', async ({ examPage }) => {
+    await examPage.paletteButton(3).click();
+    await expect(examPage.question(third.text)).toBeVisible();
+    await expect(examPage.paletteButton(3)).toHaveAccessibleName('Question 3: not answered');
+
+    await examPage.choose(third.options[0]);
+    await expect(examPage.paletteButton(3)).toHaveAccessibleName('Question 3: answered');
+  });
+
+  test('TC-EXAM-06 a question can be marked and unmarked for review', async ({ examPage }) => {
+    await examPage.reviewButton.click();
+    await expect(examPage.paletteButton(1)).toHaveAccessibleName(
+      'Question 1: not answered, marked for review'
+    );
+
+    await examPage.reviewButton.click();
+    await expect(examPage.paletteButton(1)).toHaveAccessibleName('Question 1: not answered');
+  });
+
+  test('TC-EXAM-07 answers survive a page refresh', async ({ examPage, page }) => {
+    await examPage.choose(correctOption(first));
+    await page.reload();
+
+    await expect(examPage.option(correctOption(first))).toBeChecked();
+    await expect(examPage.paletteButton(1)).toHaveAccessibleName('Question 1: answered');
+  });
+
+  test('TC-EXAM-08 the submit dialog shows the counts and can be cancelled', async ({ examPage }) => {
+    await examPage.answerInOrder([correctOption(first), correctOption(second)]);
+    await examPage.andSave(() => examPage.reviewButton.click(), 'review');
+    await examPage.submitButton.click();
+    await expect(examPage.dialog).toContainText('You have answered 2 of 5 questions.');
+    await expect(examPage.dialog).toContainText('Unanswered: 3. Marked for review: 1.');
+
+    await examPage.dialog.getByRole('button', { name: 'Keep working' }).click();
+    await expect(examPage.dialog).toBeHidden();
+    await expect(examPage.question(second.text)).toBeVisible();
+  });
+
+  test('TC-EXAM-09 a submitted exam cannot be taken again', async ({ examPage, resultPage, page }) => {
+    await examPage.submit();
+    await expect(resultPage.score).toBeVisible();
+
+    await page.goto(`/exam.html?quiz=${testingQuiz.id}`);
+    await expect(page).toHaveURL(/\/result\.html\?attempt=/);
+  });
+
+  test('TC-EXAM-11 a review mark survives a page refresh', async ({ examPage, page }) => {
+    await examPage.andSave(() => examPage.reviewButton.click(), 'review');
+    await page.reload();
+
+    await expect(examPage.reviewButton).toHaveAttribute('aria-pressed', 'true');
+    await expect(examPage.paletteButton(1)).toHaveAccessibleName(
+      'Question 1: not answered, marked for review'
+    );
+  });
+
+  test('TC-EXAM-12 an answer can be cleared', async ({ examPage, page }) => {
+    await expect(examPage.clearButton).toBeDisabled();
+    await examPage.choose(correctOption(first));
+    await examPage.andSave(() => examPage.clearButton.click());
+    await expect(examPage.option(correctOption(first))).not.toBeChecked();
+
+    await page.reload();
+    await expect(examPage.option(correctOption(first))).not.toBeChecked();
+    await expect(examPage.paletteButton(1)).toHaveAccessibleName('Question 1: not answered');
+  });
+
+  test('TC-EXAM-13 a choice made offline is kept, named and sent again when the connection is back', async ({
+    examPage,
+    page,
+  }) => {
+    await page.context().setOffline(true);
+    await examPage.option(first.options[1]).click();
+    await expect(examPage.error).toContainText('Not saved yet: question 1.');
+    await expect(examPage.saveStatus).toHaveText('Save failed');
+    await expect(examPage.option(first.options[1])).toBeChecked();
+
+    await examPage.andSave(() => page.context().setOffline(false));
+    await expect(examPage.saveStatus).toHaveText('All changes saved');
+    await expect(examPage.error).toBeHidden();
+    await expect(examPage.paletteButton(1)).toHaveAccessibleName('Question 1: answered');
+  });
+
+  test('TC-EXAM-14 a failed submit keeps the exam open and can be repeated', async ({
+    examPage,
+    resultPage,
+    page,
+  }) => {
+    await examPage.choose(correctOption(first));
+    await page.route('**/api/attempts/*/submit', (route) => route.abort());
+    await examPage.submit();
+    await expect(examPage.error).toContainText('Your exam was not submitted.');
+    await expect(examPage.option(correctOption(first))).toBeEnabled();
+
+    await page.unroute('**/api/attempts/*/submit');
+    await examPage.submit();
+    await expect(resultPage.score).toHaveText('1 / 5');
+  });
+
+  test('TC-EXAM-15 everything is off while the exam is being submitted, and only one request is sent', async ({
+    examPage,
+    resultPage,
+    page,
+  }) => {
+    let requests = 0;
+    let finishSubmit;
+    const submitting = new Promise((resolve) => {
+      finishSubmit = resolve;
+    });
+    await page.route('**/api/attempts/*/submit', async (route) => {
+      requests += 1;
+      await submitting;
+      await route.continue();
+    });
+    await examPage.submitButton.click();
+    await examPage.confirmButton.dblclick();
+
+    await expect(examPage.confirmButton).toBeDisabled();
+    await expect(page.locator('#options input').first()).toBeDisabled();
+    await expect(page.locator('#next')).toBeDisabled();
+    await expect(page.locator('#palette button').first()).toBeDisabled();
+
+    finishSubmit();
+    await expect(resultPage.score).toBeVisible();
+    expect(requests).toBe(1);
+  });
+
+  test('TC-EXAM-16 a second tab opens the result after the first tab submits', async ({
+    examPage,
+    resultPage,
+    context,
+  }) => {
+    const secondTab = new ExamPage(await context.newPage());
+    await secondTab.open(testingQuiz.id);
+
+    await examPage.choose(correctOption(first));
+    await examPage.submit();
+    await expect(resultPage.score).toHaveText('1 / 5');
+
+    await secondTab.option(first.options[0]).click();
+    await expect(secondTab.page).toHaveURL(/\/result\.html\?attempt=/);
+    await expect(secondTab.page.getByTestId('score')).toHaveText('1 / 5');
+  });
+});
+
+test('TC-EXAM-10 the exam buttons stay off until the exam has loaded', async ({
+  signedIn,
+  examPage,
+  page,
+}) => {
+  let finishLoading;
+  const loading = new Promise((resolve) => {
+    finishLoading = resolve;
+  });
+  await page.route('**/api/quizzes/*/start', async (route) => {
+    await loading;
+    await route.continue();
+  });
+  await page.goto(`/exam.html?quiz=${testingQuiz.id}`);
+  await examPage.startButton.click();
+  const buttons = [examPage.submitButton, examPage.reviewButton, examPage.nextButton];
+  for (const button of buttons) await expect(button).toBeDisabled();
+
+  finishLoading();
+  for (const button of buttons) await expect(button).toBeEnabled();
+});
+
+test.describe('Question types', () => {
+  const [, multiple, , text] = mixedQuiz.questions;
+
+  test.beforeEach(async ({ signedIn, examPage }) => {
+    await examPage.open(mixedQuiz.id);
+  });
+
+  test('TC-EXAM-17 several options can be chosen and are kept', async ({ examPage, page }) => {
+    await examPage.paletteButton(2).click();
+    await examPage.choose(multiple.options[0]);
+    await examPage.choose(multiple.options[1]);
+    await examPage.andSave(() => examPage.option(multiple.options[1]).uncheck());
+    await examPage.choose(multiple.options[2]);
+    await page.reload();
+
+    await examPage.paletteButton(2).click();
+    await expect(examPage.option(multiple.options[0])).toBeChecked();
+    await expect(examPage.option(multiple.options[1])).not.toBeChecked();
+    await expect(examPage.option(multiple.options[2])).toBeChecked();
+  });
+
+  test('TC-EXAM-18 a typed answer is kept, and blank text counts as unanswered', async ({
+    examPage,
+    page,
+  }) => {
+    await examPage.paletteButton(4).click();
+    await examPage.typeAnswer(text.answer[0]);
+    await page.reload();
+    await examPage.paletteButton(4).click();
+    await expect(examPage.textAnswer).toHaveValue(text.answer[0]);
+    await expect(examPage.paletteButton(4)).toHaveAccessibleName('Question 4: answered');
+
+    await examPage.typeAnswer('   ');
+    await expect(examPage.paletteButton(4)).toHaveAccessibleName('Question 4: not answered');
+  });
+
+  test('TC-EXAM-19 a typed answer that failed to save is kept and sent again', async ({
+    examPage,
+    resultPage,
+    page,
+  }) => {
+    await examPage.paletteButton(4).click();
+    await page.route('**/api/attempts/*/answers', (route) => route.abort());
+    await examPage.textAnswer.fill(text.answer[0]);
+    await expect(examPage.saveStatus).toHaveText('Save failed');
+    await expect(examPage.textAnswer).toHaveValue(text.answer[0]);
+    await expect(examPage.paletteButton(4)).toHaveAccessibleName('Question 4: not answered');
+
+    // The connection comes back only after the dialog has opened, so submitting itself must send it.
+    await examPage.submitButton.click();
+    await expect(examPage.dialog).toContainText('You have answered 0 of 4 questions.');
+    await page.unroute('**/api/attempts/*/answers');
+    await examPage.confirmButton.click();
+    await expect(resultPage.score).toHaveText('1 / 4');
+  });
+
+  test('TC-EXAM-20 an answer typed just before submitting is not lost', async ({ examPage, resultPage }) => {
+    await examPage.paletteButton(4).click();
+    await examPage.textAnswer.fill('  SMOKE   Testing ');
+    await examPage.submitButton.click();
+    await expect(examPage.dialog).toContainText('You have answered 1 of 4 questions.');
+    await examPage.confirmButton.click();
+
+    await expect(resultPage.score).toHaveText('1 / 4');
+  });
+});
+
+test.describe('Start screen and safe saving', () => {
+  test('TC-EXAM-21 a shared link shows the start screen and uses no attempt before Start now', async ({
+    signedIn,
+    examPage,
+    page,
+  }) => {
+    await page.goto(`/exam.html?quiz=${testingQuiz.id}`);
+    await expect(page.getByRole('heading', { name: 'Before you start' })).toBeVisible();
+    await expect(page.getByText('This is attempt 1 of 1.')).toBeVisible();
+    await expect(examPage.timer).toBeHidden();
+    const card = await (await page.request.get(`/api/quizzes/${testingQuiz.id}`)).json();
+    expect(card.attemptsUsed).toBe(0);
+
+    await examPage.start();
+    await expect(examPage.timer).toHaveText(/^0[45]:\d\d$/);
+  });
+
+  test('TC-EXAM-22 a running exam shows the time left before it is resumed', async ({
+    signedIn,
+    examPage,
+    page,
+  }) => {
+    await examPage.open(testingQuiz.id);
+    await page.goto('/dashboard.html');
+    await page.goto(`/exam.html?quiz=${testingQuiz.id}`);
+
+    await expect(page.getByRole('heading', { name: 'Your exam is running' })).toBeVisible();
+    await expect(examPage.startButton).toHaveText(/^Resume, 0[45]:\d\d left$/);
+  });
+
+  test('TC-EXAM-23 moving the computer clock does not change the time left', async ({
+    signedIn,
+    examPage,
+    page,
+  }) => {
+    await page.clock.install();
+    await examPage.open(testingQuiz.id);
+    await page.clock.pauseAt(Date.now() + 10_000);
+    const before = await examPage.secondsLeft();
+
+    await page.clock.setSystemTime(Date.now() + 60 * 60_000); // one hour forward
+    await page.clock.runFor(1000);
+    expect(await examPage.secondsLeft()).toBe(before - 1);
+    await expect(page).toHaveURL(/\/exam\.html/);
+  });
+
+  test('TC-EXAM-24 a refresh keeps the current question', async ({ signedIn, examPage, page }) => {
+    await examPage.open(testingQuiz.id);
+    await examPage.paletteButton(3).click();
+    await page.reload();
+
+    await expect(examPage.progress).toHaveText('Question 3 of 5');
+  });
+
+  test('TC-EXAM-25 typing without a pause is saved at least once a second', async ({
+    signedIn,
+    examPage,
+    page,
+  }) => {
+    await examPage.open(mixedQuiz.id);
+    await examPage.paletteButton(4).click();
+    let saves = 0;
+    page.on('request', (request) => {
+      if (request.method() === 'PUT' && request.url().endsWith('/answers')) saves += 1;
+    });
+    await examPage.textAnswer.pressSequentially('smoke testing', { delay: 250 }); // over 3 seconds
+
+    expect(saves).toBeGreaterThanOrEqual(2);
+  });
+
+  test('TC-EXAM-26 when the session ends, the exam stays open and says what to do', async ({
+    signedIn,
+    examPage,
+    page,
+  }) => {
+    await examPage.open(testingQuiz.id);
+    await page.context().clearCookies();
+    await examPage.option(first.options[1]).click();
+
+    await expect(examPage.error).toContainText('Not saved yet: question 1. Your session ended.');
+    await expect(page).toHaveURL(/\/exam\.html/);
+    await expect(examPage.option(first.options[1])).toBeChecked();
+  });
+
+  test('TC-EXAM-27 the submit dialog counts answers saved in another tab', async ({
+    signedIn,
+    examPage,
+    context,
+    browserName,
+  }) => {
+    // Two exam tabs in WebKit are slow on a busy computer, so this test gets three times the time there.
+    test.slow(browserName === 'webkit');
+    await examPage.open(testingQuiz.id);
+    const secondTab = new ExamPage(await context.newPage());
+    await secondTab.open(testingQuiz.id);
+    await secondTab.answerInOrder([correctOption(first), correctOption(second)]);
+
+    // The student goes back to the first tab. WebKit slows down a tab that is not in front.
+    await examPage.page.bringToFront();
+    await examPage.submitButton.click();
+    await expect(examPage.dialog).toContainText('You have answered 2 of 5 questions.');
+  });
+
+  test('TC-EXAM-28 line breaks stay, long words wrap on a phone, and short answers get no autocorrect', async ({
+    signedIn,
+    examPage,
+    createQuiz,
+    page,
+  }) => {
+    const quiz = await createQuiz({
+      questions: [
+        { type: 'single', text: `Line one\nLine two ${'x'.repeat(300)}`, options: ['a', 'b'], answer: 0 },
+        { type: 'text', text: 'Name the test type.', answer: ['smoke'] },
+      ],
+    });
+    await page.setViewportSize({ width: 375, height: 700 });
+    await examPage.open(quiz.id);
+
+    await expect(page.locator('#question-text')).toHaveCSS('white-space', 'pre-wrap');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+    await examPage.paletteButton(2).click();
+    await expect(examPage.textAnswer).toHaveAttribute('spellcheck', 'false');
+    await expect(examPage.textAnswer).toHaveAttribute('autocorrect', 'off');
+  });
+});

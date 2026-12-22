@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your account - Quiz Portal</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <script src="/js/theme.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="32" height="32" /> Quiz Portal</a>
+      <div class="topbar-actions">
+        <a id="user" class="user" href="/account.html" title="Your account"></a>
+        <button
+          id="theme-toggle"
+          class="icon-button"
+          type="button"
+          aria-label="Dark mode"
+          title="Dark mode"
+          aria-pressed="false"
+        >
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
+        </button>
+        <button id="logout" class="quiet" type="button">Sign out</button>
+      </div>
+    </header>
+    <main class="narrow">
+      <section class="card" aria-labelledby="account-title">
+        <a id="back" class="back" href="/"
+          ><svg class="icon" aria-hidden="true"><use href="/icons.svg#back" /></svg> Back</a
+        >
+        <h1 id="account-title">Your account</h1>
+        <dl class="numbers">
+          <div>
+            <dt>Name</dt>
+            <dd id="name"></dd>
+          </div>
+          <div>
+            <dt>Email</dt>
+            <dd id="email"></dd>
+          </div>
+        </dl>
+        <p id="notice" class="notice" role="status" hidden></p>
+        <p id="error" class="error" role="alert"></p>
+      </section>
+      <section id="password-section" class="card" aria-labelledby="password-title" hidden>
+        <h2 id="password-title">Change password</h2>
+        <p id="demo-text" hidden>
+          This is a demo account. It has no password, so there is nothing to change. Create your own account
+          to have one.
+        </p>
+        <form id="password-form" method="post" novalidate>
+          <label for="currentPassword">Current password</label>
+          <input id="currentPassword" type="password" autocomplete="current-password" />
+          <label for="newPassword">New password</label>
+          <input id="newPassword" type="password" autocomplete="new-password" aria-describedby="new-hint" />
+          <p id="new-hint" class="hint">
+            8 to 128 characters. You stay signed in here, and everywhere else you are signed out.
+          </p>
+          <label for="confirmPassword">Confirm new password</label>
+          <input id="confirmPassword" type="password" autocomplete="new-password" />
+          <p id="password-error" class="error" role="alert"></p>
+          <button id="save" class="primary" type="submit">Change password</button>
+        </form>
+      </section>
+    </main>
+    <script type="module" src="/js/account.js"></script>
+  </body>
+</html>

@@ -1,0 +1,145 @@
+const { test, expect, registerByApi, loginByApi } = require('../support/fixtures');
+const { quizzes, newStudent, testingQuiz, mixedQuiz } = require('../support/test-data');
+
+test.describe('Dashboard', () => {
+  test(
+    'TC-DASH-01 every quiz is listed with its details',
+    { tag: '@smoke' },
+    async ({ signedIn, dashboardPage }) => {
+      await dashboardPage.open();
+
+      for (const quiz of quizzes) {
+        const card = dashboardPage.quizCard(quiz.title);
+        await expect(card).toContainText(`${quiz.questions.length} questions`);
+        await expect(card).toContainText(`${quiz.durationMinutes} minutes`);
+        await expect(card).toContainText(`Pass mark ${quiz.passPercent}%`);
+        await expect(card).toContainText(`Attempts used: 0 of ${quiz.maxAttempts}`);
+      }
+    }
+  );
+
+  test('TC-DASH-02 the link changes from start to resume to view result', async ({
+    signedIn,
+    dashboardPage,
+    examPage,
+    resultPage,
+  }) => {
+    await dashboardPage.open();
+    await dashboardPage.quizLink(testingQuiz.title, 'Start exam').click();
+    await examPage.start();
+
+    await dashboardPage.open();
+    await dashboardPage.quizLink(testingQuiz.title, 'Resume exam').click();
+    await examPage.start();
+    await examPage.submit();
+    await expect(resultPage.score).toBeVisible();
+
+    await dashboardPage.open();
+    await expect(dashboardPage.quizLink(testingQuiz.title, 'View result')).toBeVisible();
+    await expect(dashboardPage.quizLink(testingQuiz.title, 'Retake exam')).toHaveCount(0);
+  });
+
+  test('TC-DASH-03 HTML in a student name is shown as plain text', async ({
+    page,
+    request,
+    dashboardPage,
+  }) => {
+    const student = newStudent({ name: '<img src=x onerror=alert(1)>' });
+    await registerByApi(request, student);
+    await loginByApi(page.request, student);
+    await dashboardPage.open();
+
+    await expect(dashboardPage.welcome).toHaveText(`Welcome, ${student.name}`);
+    await expect(dashboardPage.welcome.locator('img')).toHaveCount(0);
+  });
+
+  test('TC-DASH-04 search finds quizzes by title', async ({ signedIn, dashboardPage }) => {
+    await dashboardPage.open();
+    await dashboardPage.search.fill('TESTING BASICS');
+    await expect(dashboardPage.quizCards).toHaveCount(1);
+    await expect(dashboardPage.quizCard(testingQuiz.title)).toBeVisible();
+
+    await dashboardPage.search.fill('no such quiz');
+    await expect(dashboardPage.quizCards).toHaveCount(0);
+    await expect(dashboardPage.noMatch).toBeVisible();
+  });
+
+  test('TC-DASH-05 the status filter shows only matching quizzes', async ({
+    signedIn,
+    dashboardPage,
+    examPage,
+  }) => {
+    await examPage.open(testingQuiz.id);
+    await dashboardPage.open();
+
+    await dashboardPage.status.selectOption('In progress');
+    await expect(dashboardPage.quizCards).toHaveCount(1);
+    await expect(dashboardPage.quizCard(testingQuiz.title)).toBeVisible();
+
+    await dashboardPage.status.selectOption('Not started');
+    await expect(dashboardPage.quizCard(mixedQuiz.title)).toBeVisible();
+    await expect(dashboardPage.quizCard(testingQuiz.title)).toHaveCount(0);
+  });
+
+  test('TC-DASH-06 a quiz can be retaken until its attempts are used up', async ({
+    signedIn,
+    dashboardPage,
+    examPage,
+    resultPage,
+  }) => {
+    await examPage.open(mixedQuiz.id);
+    await examPage.submit();
+    await expect(resultPage.score).toBeVisible();
+
+    await dashboardPage.open();
+    await expect(dashboardPage.quizCard(mixedQuiz.title)).toContainText('Attempts used: 1 of 2');
+    await dashboardPage.quizLink(mixedQuiz.title, 'Retake exam').click();
+    await examPage.start();
+    await examPage.submit();
+    await expect(resultPage.score).toBeVisible();
+
+    await dashboardPage.open();
+    await expect(dashboardPage.quizCard(mixedQuiz.title)).toContainText('Attempts used: 2 of 2');
+    await expect(dashboardPage.quizLink(mixedQuiz.title, 'Retake exam')).toHaveCount(0);
+    await expect(dashboardPage.historyRows).toHaveCount(2);
+  });
+
+  test('TC-DASH-07 the attempt history opens an old result', async ({
+    signedIn,
+    dashboardPage,
+    examPage,
+    resultPage,
+  }) => {
+    await dashboardPage.open();
+    await expect(dashboardPage.historyRows).toHaveCount(0);
+
+    await examPage.open(testingQuiz.id);
+    await examPage.submit();
+    await expect(resultPage.score).toBeVisible();
+    await dashboardPage.open();
+    await expect(dashboardPage.historyRows).toHaveCount(1);
+    await expect(dashboardPage.historyRows).toContainText('0 / 5 (0%)');
+
+    await dashboardPage.historyRows.getByRole('link').click();
+    await expect(resultPage.score).toHaveText('0 / 5');
+  });
+
+  test('TC-DASH-08 cards show when a quiz opens or closed, and the time left of a running exam', async ({
+    signedIn,
+    dashboardPage,
+    examPage,
+    createQuiz,
+  }) => {
+    const day = 24 * 60 * 60_000;
+    const later = await createQuiz({ opensAt: Date.now() + day });
+    const over = await createQuiz({ opensAt: Date.now() - 2 * day, closesAt: Date.now() - day });
+    await examPage.open(testingQuiz.id);
+    await dashboardPage.open();
+
+    await expect(dashboardPage.quizCard(later.title)).toContainText('Opens');
+    await expect(dashboardPage.quizLink(later.title, 'Start exam')).toHaveCount(0);
+    await expect(dashboardPage.quizCard(over.title)).toContainText('Closed');
+    await expect(dashboardPage.quizLink(over.title, 'Start exam')).toHaveCount(0);
+    await expect(dashboardPage.quizCard(testingQuiz.title)).toContainText(/[45] minutes left/);
+  });
+});

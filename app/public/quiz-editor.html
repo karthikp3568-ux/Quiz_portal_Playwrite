@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Quiz editor - Quiz Portal</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/question.css" />
+    <link rel="stylesheet" href="/css/teacher.css" />
+    <script src="/js/theme.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="32" height="32" /> Quiz Portal</a>
+      <div class="topbar-actions">
+        <a id="user" class="user" href="/account.html" title="Your account"></a>
+        <button
+          id="theme-toggle"
+          class="icon-button"
+          type="button"
+          aria-label="Dark mode"
+          title="Dark mode"
+          aria-pressed="false"
+        >
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
+        </button>
+        <button id="logout" class="quiet" type="button">Sign out</button>
+      </div>
+    </header>
+    <div id="band" class="band"></div>
+    <main class="on-band">
+      <form id="quiz-form" class="editor" method="post" novalidate>
+        <div class="editor-steps">
+          <section class="card" aria-labelledby="page-title">
+            <a class="back" href="/teacher.html"
+              ><svg class="icon" aria-hidden="true"><use href="/icons.svg#back" /></svg> Back to teacher
+              panel</a
+            >
+            <h1 id="page-title">New quiz</h1>
+            <div id="regrade-box" class="notice" role="status" hidden>
+              <p id="regrade-text"></p>
+              <button id="regrade" type="button"></button>
+            </div>
+            <h2 class="step-title"><span class="step-number">1</span> About the quiz</h2>
+            <label for="title">Title</label>
+            <input id="title" maxlength="100" autocomplete="off" />
+            <label for="description">Description <span class="optional">(optional)</span></label>
+            <input id="description" maxlength="300" autocomplete="off" />
+          </section>
+          <section class="card">
+            <h2 class="step-title"><span class="step-number">2</span> Rules</h2>
+            <div class="field-row">
+              <label
+                >Duration (minutes) <input id="durationMinutes" type="number" min="1" max="180" value="10"
+              /></label>
+              <label
+                >Pass mark (%) <input id="passPercent" type="number" min="1" max="100" value="50"
+              /></label>
+              <label
+                >Attempts allowed <input id="maxAttempts" type="number" min="1" max="10" value="1"
+              /></label>
+            </div>
+            <div class="field-row">
+              <label
+                >Opens <span class="optional">(optional)</span> <input id="opensAt" type="datetime-local"
+              /></label>
+              <label
+                >Closes <span class="optional">(optional)</span> <input id="closesAt" type="datetime-local"
+              /></label>
+            </div>
+            <p class="hint">An exam ends at the closing time. Correct answers are shown after it.</p>
+            <label class="check"
+              ><input id="shuffle" type="checkbox" /> Random question and option order</label
+            >
+            <p id="rules-summary" class="notice"></p>
+          </section>
+          <section aria-labelledby="questions-title">
+            <h2 id="questions-title" class="step-title"><span class="step-number">3</span> Questions</h2>
+            <div id="questions" class="stack"></div>
+            <div class="card add-row">
+              <button id="add-question" type="button">
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#plus" /></svg> Add question
+              </button>
+              <button id="open-paste" type="button">
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#paste" /></svg> Paste many at once
+              </button>
+              <button id="open-bank" type="button">
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#bank" /></svg> Add from question
+                bank
+              </button>
+            </div>
+          </section>
+          <section class="card">
+            <h2 class="step-title"><span class="step-number">4</span> Publish</h2>
+            <label class="check switch"
+              ><input id="published" type="checkbox" /> Published (students can see it)</label
+            >
+            <p class="hint">
+              Leave this off to keep the quiz as a draft that only teachers see. A draft can be unfinished.
+            </p>
+          </section>
+        </div>
+        <aside class="editor-side">
+          <section class="card" aria-labelledby="checks-title">
+            <h2 id="checks-title"></h2>
+            <ul id="checks" class="checks"></ul>
+            <nav id="outline" class="palette" aria-label="Go to a question"></nav>
+          </section>
+          <section class="card preview" aria-labelledby="preview-title">
+            <h2 id="preview-title">What students see</h2>
+            <div id="preview" inert></div>
+          </section>
+        </aside>
+        <div class="save-bar">
+          <p id="error" class="error" role="alert"></p>
+          <p id="save-state" class="hint"></p>
+          <a id="preview-link" class="button" target="_blank" hidden>Preview</a>
+          <button id="save" class="primary" type="submit" disabled>Save quiz</button>
+        </div>
+      </form>
+    </main>
+    <div id="undo" class="toast" role="status" hidden>
+      <span id="undo-text"></span>
+      <button id="undo-button" type="button">Undo</button>
+    </div>
+    <dialog id="paste" class="wide" aria-labelledby="paste-title">
+      <h2 id="paste-title">Paste many questions at once</h2>
+      <div class="paste-columns">
+        <div>
+          <label for="paste-text">Your questions</label>
+          <textarea id="paste-text" rows="14" spellcheck="false" aria-describedby="paste-help"></textarea>
+          <ul id="paste-help" class="hint">
+            <li>Leave an empty line between questions.</li>
+            <li>Start each option with a letter: A) B) C)</li>
+            <li>End with the answer: "Answer: B", or "Answer: A, C" for more than one.</li>
+            <li>No options makes a short answer: "Answer: smoke test; smoke testing".</li>
+            <li>"Why: ..." adds an explanation.</li>
+          </ul>
+          <button id="paste-example" class="quiet" type="button">Show an example</button>
+        </div>
+        <div>
+          <p id="paste-status" class="big" role="status"></p>
+          <ol id="paste-found" class="found"></ol>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="paste-add" class="primary" type="button">Add to quiz</button>
+        <button id="paste-close" type="button">Cancel</button>
+      </div>
+    </dialog>
+    <dialog id="bank" class="wide" aria-labelledby="bank-title" closedby="any">
+      <h2 id="bank-title">Question bank</h2>
+      <p class="hint">Every question from your other quizzes. Adding one makes a copy.</p>
+      <label for="bank-search">Search questions</label>
+      <input id="bank-search" type="search" />
+      <p id="bank-status" class="hint" role="status"></p>
+      <ul id="bank-list" class="bank-list" aria-label="Bank questions"></ul>
+      <div class="actions"><button id="bank-close" class="primary" type="button">Done</button></div>
+    </dialog>
+    <script type="module" src="/js/quiz-editor.js"></script>
+  </body>
+</html>
