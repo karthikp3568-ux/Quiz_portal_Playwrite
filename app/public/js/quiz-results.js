@@ -2,6 +2,7 @@ import {
   $,
   api,
   count,
+  downloadCsv,
   el,
   fillTable,
   formatDate,
@@ -17,7 +18,7 @@ import {
 import { cover } from './cover.js';
 
 const QUESTION_COLUMNS = ['Question', 'Asked', 'Correct', 'Correct rate'];
-const ATTEMPT_COLUMNS = ['Student', 'Submitted', 'Score', 'Outcome', 'Answers'];
+const ATTEMPT_COLUMNS = ['Student', 'Submitted', 'Score', 'Outcome', 'Left exam', 'Answers'];
 const STUDENT_COLUMNS = ['Student', 'Status', 'Best score', 'Attempts', 'Actions'];
 const STATUS = {
   passed: ['badge passed', 'check', 'Passed'],
@@ -130,6 +131,7 @@ function attemptRow(attempt) {
     formatDate(attempt.submittedAt) + (attempt.autoSubmitted ? ' (time ran out)' : ''),
     score(attempt),
     outcome(attempt),
+    count(attempt.timesLeft, 'time'),
     link,
   ];
 }
@@ -210,15 +212,9 @@ async function regrade() {
   return false;
 }
 
-// One quoted cell. A leading = + - or @ would run as a formula in Excel, so it gets a ' in front.
-function csvCell(value) {
-  const text = String(value).replaceAll('"', '""');
-  return `"${/^[=+\-@]/.test(text) ? "'" : ''}${text}"`;
-}
-
 function download({ title, attempts }) {
-  const lines = [
-    ['Student', 'Email', 'Submitted', 'Correct', 'Questions', 'Percent', 'Outcome'],
+  downloadCsv(`${title} results.csv`, [
+    ['Student', 'Email', 'Submitted', 'Correct', 'Questions', 'Percent', 'Outcome', 'Times left exam'],
     ...attempts.map((a) => [
       a.studentName,
       a.studentEmail,
@@ -227,13 +223,9 @@ function download({ title, attempts }) {
       a.total,
       a.percent,
       a.passed ? 'Pass' : 'Fail',
+      a.timesLeft,
     ]),
-  ];
-  const csv = lines.map((line) => line.map(csvCell).join(',')).join('\r\n');
-  // The first character tells Excel that the file is UTF-8.
-  const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv' }));
-  el('a', { href: url, download: `${title} results.csv` }).click();
-  URL.revokeObjectURL(url);
+  ]);
 }
 
 // ---------- start ----------

@@ -496,6 +496,7 @@ test.describe('Version 3: students', () => {
       title: quiz.title,
       description: quiz.description,
       durationMinutes: 10,
+      minutesIfStarted: 10,
       passPercent: 50,
       questionCount: 2,
       maxAttempts: 2,
@@ -653,6 +654,7 @@ test.describe('Version 3: teachers', () => {
     await loginByApi(request, student);
     const routes = [
       ['get', '/api/teacher/students'],
+      ['get', '/api/teacher/marks'],
       ['post', '/api/teacher/students/x/reset-password'],
       ['get', quizUrl(quiz, '/results')],
       ['put', quizUrl(quiz, '/published')],
@@ -990,6 +992,133 @@ test.describe('Version 3: teachers', () => {
     const demo = list.find((s) => s.demo);
     expect((await teacherClient.post(`/api/teacher/students/${demo.id}/reset-password`)).status()).toBe(403);
     expect((await teacherClient.post('/api/teacher/students/nobody/reset-password')).status()).toBe(404);
+  });
+});
+
+test.describe('Version 4: practice, leaving the exam and all marks', () => {
+  test('TC-API-72 practice opens together with the correct answers, and saves nothing', async ({
+    request,
+    student,
+    createQuiz,
+    teacherClient,
+    newStudentClient,
+  }) => {
+    await loginByApi(request, student);
+    const quiz = await createQuiz({ closesAt: Date.now() + 10 * MINUTE });
+    const [right, wrong] = quiz.questions;
+    const attemptId = await takeQuiz(request, quiz, [right.answer, 0]);
+    const url = `/api/attempts/${attemptId}/practice`;
+    const check = (value, questionId = wrong.id) =>
+      request.post(url, { data: { questionId, answer: value } });
+    // Until the quiz closes, practising would tell others the correct answers.
+    expect([(await request.get(url)).status(), (await check(1)).status()]).toEqual([403, 403]);
+
+    const closed = { ...quiz, closesAt: Date.now() - 1000 };
+    expect((await teacherClient.put(quizUrl(quiz), { data: closed })).status()).toBe(200);
+    const { id, type, text, options } = wrong;
+    expect(await json(await request.get(url))).toEqual({
+      quizTitle: quiz.title,
+      questions: [{ id, type, text, options }],
+    });
+    expect(await json(await check(0))).toEqual({ correct: false, correctAnswer: '4', explanation: null });
+    expect(await json(await check(1))).toMatchObject({ correct: true });
+    for (const bad of [await check(null), await check(9), await check(0, 'nope')]) {
+      expect(bad.status()).toBe(400);
+    }
+    expect((await result(request, attemptId)).score).toBe(1);
+    expect((await (await newStudentClient()).get(url)).status()).toBe(404);
+  });
+
+  test('TC-API-73 only the student can report leaving the exam, and only while it is running', async ({
+    request,
+    student,
+    createQuiz,
+    teacherClient,
+  }) => {
+    await loginByApi(request, student);
+    const quiz = await createQuiz();
+    const { attemptId } = await start(request, quiz.id);
+    const url = `/api/attempts/${attemptId}/left`;
+    expect(await json(await request.post(url))).toEqual({ timesLeft: 1 });
+    expect(await json(await request.post(url))).toEqual({ timesLeft: 2 });
+    expect((await teacherClient.post(url)).status()).toBe(403);
+    await submit(request, attemptId);
+    expect((await request.post(url)).status()).toBe(409);
+
+    expect((await results(teacherClient, quiz)).attempts[0].timesLeft).toBe(2);
+  });
+
+  test('TC-API-76 during an exam a student is signed in on one computer only, the newest', async ({
+    student,
+    createQuiz,
+    newClient,
+  }) => {
+    const quiz = await createQuiz();
+    const signIn = () => newClient((client) => loginByApi(client, student));
+    const works = async (client) => (await client.get('/api/me')).status() === 200;
+    const [first, second] = [await signIn(), await signIn()];
+    expect([await works(first), await works(second)]).toEqual([true, true]);
+
+    // Starting the exam ends the other sign-in, for example of a friend who helps.
+    const { attemptId } = await start(first, quiz.id);
+    expect([await works(first), await works(second)]).toEqual([true, false]);
+    // After a crash the student goes on at another computer, with the same answers.
+    const third = await signIn();
+    expect([await works(first), await works(third)]).toEqual([false, true]);
+    expect((await start(third, quiz.id)).attemptId).toBe(attemptId);
+
+    await submit(third, attemptId);
+    await signIn();
+    expect(await works(third)).toBe(true);
+  });
+
+  test('TC-API-74 the marks of all quizzes: the best mark of each student, and no drafts', async ({
+    request,
+    student,
+    createQuiz,
+    teacherClient,
+  }) => {
+    await loginByApi(request, student);
+    const quiz = await createQuiz({ maxAttempts: 2 });
+    const open = await createQuiz();
+    const draft = await createQuiz({ published: false });
+    await takeQuiz(request, quiz, [1, 1]);
+    await takeQuiz(request, quiz, [1, 0], { retake: true });
+
+    const { quizzes, students } = await json(await teacherClient.get('/api/teacher/marks'));
+    const row = students.find((s) => s.email === student.email);
+    expect(row.marks[quizzes.indexOf(quiz.title)]).toBe(100);
+    expect(row.marks[quizzes.indexOf(open.title)]).toBeNull();
+    expect(row).toMatchObject({ name: student.name, averagePercent: 100 });
+    expect(quizzes).not.toContain(draft.title);
+  });
+
+  test('TC-API-75 another try is refused for a closed quiz, because the student could not use it', async ({
+    request,
+    student,
+    createQuiz,
+    teacherClient,
+  }) => {
+    await loginByApi(request, student);
+    const quiz = await createQuiz();
+    await takeQuiz(request, quiz, [1, 1]);
+    const times = async (closesAt) => {
+      const saved = await json(await teacherClient.get(quizUrl(quiz)));
+      const reply = await teacherClient.put(quizUrl(quiz), { data: { ...saved, closesAt } });
+      expect(reply.status()).toBe(200);
+    };
+    const data = { studentId: await studentId(teacherClient, student.email) };
+    const extra = () => teacherClient.post(quizUrl(quiz, '/extra-attempts'), { data });
+
+    await times(Date.now() - 1000);
+    const refused = await extra();
+    expect([refused.status(), (await json(refused)).error]).toEqual([
+      409,
+      'This quiz is closed. Give it a later closing time first, then allow another try.',
+    ]);
+    await times(Date.now() + 10 * MINUTE);
+    expect((await extra()).status()).toBe(201);
+    expect(await card(request, quiz)).toMatchObject({ canRetake: true, maxAttempts: 2 });
   });
 });
 

@@ -142,4 +142,22 @@ test.describe('Dashboard', () => {
     await expect(dashboardPage.quizLink(over.title, 'Start exam')).toHaveCount(0);
     await expect(dashboardPage.quizCard(testingQuiz.title)).toContainText(/[45] minutes left/);
   });
+
+  test('TC-DASH-09 a quiz that closes soon says how much time is really left', async ({
+    signedIn,
+    dashboardPage,
+    examPage,
+    createQuiz,
+    page,
+  }) => {
+    // A 10-minute quiz that closes in 5 and a half minutes.
+    const quiz = await createQuiz({ closesAt: Date.now() + 5.5 * 60_000 });
+    await dashboardPage.open();
+    await expect(dashboardPage.quizCard(quiz.title)).toContainText('Closes soon: you would get 5 minutes');
+    await dashboardPage.quizLink(quiz.title, 'Start exam').click();
+
+    await expect(page.getByText(/^You get only 5 minutes, not 10 minutes/)).toBeVisible();
+    await examPage.start();
+    expect(await examPage.secondsLeft()).toBeLessThanOrEqual(5.5 * 60);
+  });
 });

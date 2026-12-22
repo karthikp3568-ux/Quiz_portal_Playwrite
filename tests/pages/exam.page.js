@@ -15,6 +15,9 @@ class ExamPage {
     this.dialog = page.getByRole('dialog', { name: 'Submit exam?' });
     this.confirmButton = this.dialog.getByRole('button', { name: 'Yes, submit' });
     // The start screen: "Start now" for a new attempt, "Resume, 04:12 left" for a running one.
+    this.note = page.locator('#exam-note');
+    this.backToExamButton = page.getByRole('button', { name: 'Back to the exam' });
+    this.leftNote = page.getByText(/^You left the exam page/);
     this.startButton = page.getByRole('button', { name: /^(Start now|Resume)/ });
   }
 
@@ -75,6 +78,49 @@ class ExamPage {
   async submit() {
     await this.submitButton.click();
     await this.confirmButton.click();
+  }
+
+  // Makes the browser behave like Safari on an iPhone, which has no full screen for pages.
+  async switchFullScreenOff() {
+    await this.page.addInitScript(() => {
+      Object.defineProperty(document, 'fullscreenEnabled', { value: false });
+      Element.prototype.requestFullscreen = undefined;
+    });
+  }
+
+  // What Esc or F11 does.
+  async leaveFullScreen() {
+    await this.page.evaluate(() => document.exitFullscreen());
+  }
+
+  // Tries to copy, paste and so on, and returns what the page did not stop. The events are made here,
+  // because real key presses would use the clipboard of the computer that runs the tests.
+  allowedActions(names) {
+    return this.page.evaluate(
+      (types) =>
+        types.filter((type) =>
+          document
+            .querySelector('#question')
+            .dispatchEvent(new Event(type, { bubbles: true, cancelable: true }))
+        ),
+      names
+    );
+  }
+
+  // A refresh ends full screen, so the student has to go back to it.
+  async refresh() {
+    await this.page.reload();
+    await this.backToExamButton.click();
+  }
+
+  // Playwright keeps every page visible, so the browser's signal for another tab or app is made here.
+  async leaveAndComeBack() {
+    await this.page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      delete document.hidden; // the browser's own value again
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
   }
 
   async secondsLeft() {

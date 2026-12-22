@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Practice - Quiz Portal</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/question.css" />
+    <link rel="stylesheet" href="/css/student.css" />
+    <script src="/js/theme.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="32" height="32" /> Quiz Portal</a>
+      <div class="topbar-actions">
+        <a id="user" class="user" href="/account.html" title="Your account"></a>
+        <button
+          id="theme-toggle"
+          class="icon-button"
+          type="button"
+          aria-label="Dark mode"
+          title="Dark mode"
+          aria-pressed="false"
+        >
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
+        </button>
+        <button id="logout" class="quiet" type="button">Sign out</button>
+      </div>
+    </header>
+    <main class="narrow">
+      <a id="back" class="back" href="/dashboard.html"
+        ><svg class="icon" aria-hidden="true"><use href="/icons.svg#back" /></svg> Back to result</a
+      >
+      <h1 id="title">Practice</h1>
+      <p class="hint">Only the questions you missed. There is no timer, and your result does not change.</p>
+      <p id="error" class="error" role="alert"></p>
+      <form id="practice" class="card question-card" hidden>
+        <p id="progress" class="lead"></p>
+        <fieldset id="question" tabindex="-1">
+          <legend id="question-text" class="multiline"></legend>
+          <p id="question-hint" class="hint"></p>
+          <div id="options"></div>
+        </fieldset>
+        <div id="feedback" class="feedback" role="status"></div>
+        <div class="actions">
+          <button id="check" class="primary" type="submit">Check answer</button>
+          <button id="next" class="primary" type="button" hidden>Next question</button>
+        </div>
+      </form>
+      <section id="done" class="card" aria-labelledby="done-title" hidden>
+        <h2 id="done-title" tabindex="-1"></h2>
+        <p id="done-text"></p>
+        <div class="actions">
+          <button id="again" class="primary" type="button">Practise again</button>
+          <a id="done-back" class="button" href="/dashboard.html">Back to result</a>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/js/practice.js"></script>
+  </body>
+</html>

@@ -15,6 +15,7 @@ import {
   withIcon,
 } from './common.js';
 import { cover } from './cover.js';
+import { examUrl } from './student.js';
 
 const COLUMNS = ['Quiz', 'Status', 'Questions', 'Submissions', 'Average', 'Pass rate', 'Actions'];
 const LOW_PASS_RATE = 50;
@@ -81,13 +82,26 @@ async function setPublished(quiz, button) {
   });
 }
 
+// The link opens the start screen of the exam. A student who is signed out signs in first.
+async function copyLink(quiz) {
+  const url = new URL(examUrl(quiz), location.href).href;
+  try {
+    await navigator.clipboard.writeText(url);
+    showNotice(`The link to "${quiz.title}" is copied. Paste it into a message to your students.`);
+  } catch {
+    // The browser blocks copying on pages without https.
+    showNotice(`Copy this link for your students: ${url}`);
+  }
+}
+
 function quizActions(quiz) {
   const link = (name, text, href) =>
     el('a', { href, className: 'row-link', 'aria-label': `${text} ${quiz.title}` }, [icon(name), text]);
   return el('div', { className: 'row-actions' }, [
     link('edit', 'Edit', editUrl(quiz)),
     link('chart', 'Results', resultsUrl(quiz)),
-    link('forward', 'Preview', `/exam.html?quiz=${encodeURIComponent(quiz.id)}`),
+    link('forward', 'Preview', examUrl(quiz)),
+    ...(quiz.published ? [iconButton('link', `Copy link to ${quiz.title}`, () => copyLink(quiz))] : []),
     iconButton('copy', `Duplicate ${quiz.title}`, () => duplicate(quiz)),
     iconButton('trash', `Delete ${quiz.title}`, () => askToDelete(quiz)),
   ]);

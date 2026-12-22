@@ -107,6 +107,23 @@ export const count = (number, word) => `${number} ${word}${number === 1 ? '' : '
 export const formatDate = (time) =>
   new Date(time).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 
+// ---------- downloading ----------
+
+// One quoted cell. A leading = + - or @ would run as a formula in Excel, so it gets a ' in front.
+function csvCell(value) {
+  const text = String(value).replaceAll('"', '""');
+  return `"${/^[=+\-@]/.test(text) ? "'" : ''}${text}"`;
+}
+
+// Saves a table as a file that Excel opens. "lines" is a list of rows, the headings first.
+export function downloadCsv(fileName, lines) {
+  const csv = lines.map((line) => line.map(csvCell).join(',')).join('\r\n');
+  // The first character tells Excel that the file is UTF-8.
+  const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv' }));
+  el('a', { href: url, download: fileName }).click();
+  URL.revokeObjectURL(url);
+}
+
 // ---------- messages and buttons ----------
 
 export function showNotice(text) {

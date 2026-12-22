@@ -211,6 +211,16 @@
 .question-card {
   padding: 2rem;
 }
+/* Questions cannot be selected, so they cannot be copied. Typing an answer still works. */
+.exam {
+  user-select: none;
+}
+.exam input {
+  user-select: text;
+}
+.exam > .question-card {
+  margin-top: 0; /* level with the list of questions beside it */
+}
 .question-card:has(#question:focus-visible) {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
@@ -609,6 +619,7 @@ main > .step-card {
   .only-missed .right {
     display: block;
   }
+  .exam,
   .pinned,
   main > .step-card,
   #review-map,
@@ -618,4 +629,14 @@ main > .step-card {
   .dial {
     print-color-adjust: exact;
   }
+}
+
+/* ---------- practice ---------- */
+
+.feedback {
+  min-height: 3rem;
+  margin: 1rem 0;
+}
+.feedback p {
+  margin: 0.5rem 0 0;
 }

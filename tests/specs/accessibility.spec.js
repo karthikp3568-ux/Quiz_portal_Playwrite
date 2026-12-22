@@ -58,6 +58,10 @@ test.describe('Accessibility', () => {
     await expect(examPage.startButton).toBeVisible();
     await expectAccessible(page); // the start screen
     await examPage.start();
+    await examPage.leaveFullScreen();
+    await expect(examPage.backToExamButton).toBeVisible();
+    await expectAccessible(page); // outside full screen
+    await examPage.backToExamButton.click();
     await examPage.choose(correctOption(mixedQuiz.questions[0]));
     await examPage.andSave(() => examPage.reviewButton.click(), 'review');
     for (const number of [1, 2, 4]) {
@@ -132,6 +136,26 @@ test.describe('Accessibility', () => {
     await loginAsTeacher(page.request);
     await page.goto('/test-runner.html');
     await expect(page.getByRole('button', { name: 'Run Smoke testing' })).toBeVisible({ timeout: 30_000 });
+    await expectAccessible(page);
+  });
+
+  test('TC-A11Y-15 why playwright page', async ({ page }) => {
+    await loginAsTeacher(page.request);
+    await page.goto('/why-playwright.html');
+    await expect(page.getByRole('table')).toBeVisible();
+    await expectAccessible(page);
+  });
+
+  test('TC-A11Y-14 practice page before and after an answer', async ({ signedIn, page, practicePage }) => {
+    const { attemptId } = await (
+      await page.request.post(`/api/quizzes/${testingQuiz.id}/start`, { data: {} })
+    ).json();
+    await page.request.post(`/api/attempts/${attemptId}/submit`);
+    await page.goto(`/practice.html?attempt=${attemptId}`);
+    await expect(practicePage.progress).toBeVisible();
+    await expectAccessible(page);
+    await practicePage.answer(testingQuiz.questions[0].options[0]);
+    await expect(practicePage.nextButton).toBeVisible();
     await expectAccessible(page);
   });
 

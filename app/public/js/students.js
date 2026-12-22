@@ -1,4 +1,4 @@
-import { $, api, el, fillTable, setUpHeader, whileDisabled } from './common.js';
+import { $, api, downloadCsv, el, fillTable, setUpHeader, whileDisabled } from './common.js';
 
 const COLUMNS = ['Student', 'Quizzes taken', 'Average', 'Password'];
 
@@ -57,7 +57,27 @@ function showStudents() {
   $('students-table').hidden = matches.length === 0;
 }
 
+// One row for each student and one column for each quiz, with the best marks.
+async function downloadMarks() {
+  $('error').textContent = '';
+  const { ok, data } = await api('GET', '/api/teacher/marks');
+  if (!ok) {
+    $('error').textContent = data.error;
+    return;
+  }
+  downloadCsv('All marks.csv', [
+    ['Student', 'Email', ...data.quizzes.map((title) => `${title} (%)`), 'Average (%)'],
+    ...data.students.map((student) => [
+      student.name,
+      student.email,
+      ...student.marks.map((mark) => mark ?? 'Not taken'),
+      student.averagePercent ?? '',
+    ]),
+  ]);
+}
+
 setUpHeader();
+$('download').addEventListener('click', () => whileDisabled($('download'), downloadMarks));
 $('find').addEventListener('input', showStudents);
 $('reset-cancel').addEventListener('click', () => $('reset').close());
 $('reset-close').addEventListener('click', () => $('reset').close());

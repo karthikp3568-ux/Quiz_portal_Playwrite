@@ -94,11 +94,19 @@ function sendCookie(res, token) {
   });
 }
 
+// During an exam only the newest sign-in works, so a friend cannot write along on another computer.
+// After a crash the student simply signs in on the next one.
 function startSession(res, user) {
   const token = crypto.randomBytes(32).toString('hex');
   db.sessions.create(hashToken(token), user.id, Date.now() + SESSION_TTL_MS);
+  if (user.role === 'student' && db.attempts.isWriting(user.id)) {
+    db.sessions.removeOthers(user.id, hashToken(token));
+  }
   sendCookie(res, token);
 }
+
+// Signs the user out everywhere but here.
+const endOtherSessions = (req, user) => db.sessions.removeOthers(user.id, hashToken(readToken(req)));
 
 function endSession(req, res) {
   db.sessions.remove(hashToken(readToken(req)));
@@ -172,6 +180,7 @@ module.exports = {
   setPassword,
   temporaryPassword,
   startSession,
+  endOtherSessions,
   endSession,
   currentUser,
   limitRequests,

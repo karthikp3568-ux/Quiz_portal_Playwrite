@@ -9,6 +9,7 @@ class ResultPage {
     this.answersHidden = page.getByText(/^Correct answers appear after your last attempt/);
     this.reviewHeading = page.getByRole('heading', { name: 'Answer review' });
     this.reviewItems = page.getByRole('list', { name: 'Answer review' }).getByRole('listitem');
+    this.practiceLink = page.getByRole('link', { name: /^Practise \d+ missed questions?$/ });
     this.printButton = page.getByRole('button', { name: 'Print or save as PDF' });
   }
 }

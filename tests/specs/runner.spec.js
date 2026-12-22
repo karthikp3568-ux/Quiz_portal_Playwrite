@@ -1,6 +1,8 @@
 // The "Run tests" page: a teacher starts Playwright from the portal and watches each result arrive.
 // TC-RUN-03 really runs the unit tests: Playwright inside Playwright, with its own test portal.
-const { test, expect, loginAsTeacher } = require('../support/fixtures');
+const fs = require('node:fs');
+const path = require('node:path');
+const { test, expect, loginAsTeacher, loginByApi } = require('../support/fixtures');
 
 // The portal runs one set of tests at a time, so these tests take turns.
 test.describe.configure({ mode: 'serial' });
@@ -83,4 +85,28 @@ test('TC-RUN-04 one run at a time, a run can be stopped, and unknown kinds are r
     timeout: 20_000,
   });
   expect((await (await page.request.get('/api/test-runs/current')).json()).status).toBe('stopped');
+});
+
+test('TC-RUN-05 Why Playwright opens from the menu, and every test it names exists', async ({
+  page,
+  request,
+  student,
+}) => {
+  await loginAsTeacher(page.request);
+  await page.goto('/teacher.html');
+  const menu = page.getByRole('navigation', { name: 'Teacher pages' });
+  await menu.getByRole('link', { name: 'Why Playwright' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Why Playwright?');
+  const comparison = page.getByRole('table', { name: 'Playwright and Selenium side by side' });
+  await expect(comparison.getByRole('row').filter({ hasText: 'exam timer' })).toContainText(
+    'Clock control is built in'
+  );
+
+  const named = (await page.getByRole('main').innerText()).match(/TC-[A-Z0-9]+-\d+/g);
+  const cases = fs.readFileSync(path.join(__dirname, '../../docs/TEST_CASES.md'), 'utf8');
+  expect(named.filter((id) => !cases.includes(`| ${id} |`))).toEqual([]);
+
+  await loginByApi(request, student);
+  const reply = await request.get('/why-playwright.html', { maxRedirects: 0 });
+  expect(reply.headers().location).toBe('/dashboard.html');
 });

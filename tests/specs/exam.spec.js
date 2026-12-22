@@ -1,5 +1,6 @@
 const { test, expect } = require('../support/fixtures');
 const { testingQuiz, mixedQuiz, correctOption } = require('../support/test-data');
+const { expireAttempt } = require('../support/expire-attempt');
 const { ExamPage } = require('../pages/exam.page');
 
 const [first, second, third] = testingQuiz.questions;
@@ -67,9 +68,9 @@ test.describe('Taking an exam', () => {
     await expect(examPage.paletteButton(1)).toHaveAccessibleName('Question 1: not answered');
   });
 
-  test('TC-EXAM-07 answers survive a page refresh', async ({ examPage, page }) => {
+  test('TC-EXAM-07 answers survive a page refresh', async ({ examPage }) => {
     await examPage.choose(correctOption(first));
-    await page.reload();
+    await examPage.refresh();
 
     await expect(examPage.option(correctOption(first))).toBeChecked();
     await expect(examPage.paletteButton(1)).toHaveAccessibleName('Question 1: answered');
@@ -95,9 +96,9 @@ test.describe('Taking an exam', () => {
     await expect(page).toHaveURL(/\/result\.html\?attempt=/);
   });
 
-  test('TC-EXAM-11 a review mark survives a page refresh', async ({ examPage, page }) => {
+  test('TC-EXAM-11 a review mark survives a page refresh', async ({ examPage }) => {
     await examPage.andSave(() => examPage.reviewButton.click(), 'review');
-    await page.reload();
+    await examPage.refresh();
 
     await expect(examPage.reviewButton).toHaveAttribute('aria-pressed', 'true');
     await expect(examPage.paletteButton(1)).toHaveAccessibleName(
@@ -105,13 +106,13 @@ test.describe('Taking an exam', () => {
     );
   });
 
-  test('TC-EXAM-12 an answer can be cleared', async ({ examPage, page }) => {
+  test('TC-EXAM-12 an answer can be cleared', async ({ examPage }) => {
     await expect(examPage.clearButton).toBeDisabled();
     await examPage.choose(correctOption(first));
     await examPage.andSave(() => examPage.clearButton.click());
     await expect(examPage.option(correctOption(first))).not.toBeChecked();
 
-    await page.reload();
+    await examPage.refresh();
     await expect(examPage.option(correctOption(first))).not.toBeChecked();
     await expect(examPage.paletteButton(1)).toHaveAccessibleName('Question 1: not answered');
   });
@@ -223,13 +224,13 @@ test.describe('Question types', () => {
     await examPage.open(mixedQuiz.id);
   });
 
-  test('TC-EXAM-17 several options can be chosen and are kept', async ({ examPage, page }) => {
+  test('TC-EXAM-17 several options can be chosen and are kept', async ({ examPage }) => {
     await examPage.paletteButton(2).click();
     await examPage.choose(multiple.options[0]);
     await examPage.choose(multiple.options[1]);
     await examPage.andSave(() => examPage.option(multiple.options[1]).uncheck());
     await examPage.choose(multiple.options[2]);
-    await page.reload();
+    await examPage.refresh();
 
     await examPage.paletteButton(2).click();
     await expect(examPage.option(multiple.options[0])).toBeChecked();
@@ -237,13 +238,10 @@ test.describe('Question types', () => {
     await expect(examPage.option(multiple.options[2])).toBeChecked();
   });
 
-  test('TC-EXAM-18 a typed answer is kept, and blank text counts as unanswered', async ({
-    examPage,
-    page,
-  }) => {
+  test('TC-EXAM-18 a typed answer is kept, and blank text counts as unanswered', async ({ examPage }) => {
     await examPage.paletteButton(4).click();
     await examPage.typeAnswer(text.answer[0]);
-    await page.reload();
+    await examPage.refresh();
     await examPage.paletteButton(4).click();
     await expect(examPage.textAnswer).toHaveValue(text.answer[0]);
     await expect(examPage.paletteButton(4)).toHaveAccessibleName('Question 4: answered');
@@ -329,10 +327,10 @@ test.describe('Start screen and safe saving', () => {
     await expect(page).toHaveURL(/\/exam\.html/);
   });
 
-  test('TC-EXAM-24 a refresh keeps the current question', async ({ signedIn, examPage, page }) => {
+  test('TC-EXAM-24 a refresh keeps the current question', async ({ signedIn, examPage }) => {
     await examPage.open(testingQuiz.id);
     await examPage.paletteButton(3).click();
-    await page.reload();
+    await examPage.refresh();
 
     await expect(examPage.progress).toHaveText('Question 3 of 5');
   });
@@ -399,6 +397,7 @@ test.describe('Start screen and safe saving', () => {
       ],
     });
     await page.setViewportSize({ width: 375, height: 700 });
+    await examPage.switchFullScreenOff(); // full screen would change the size of the page
     await examPage.open(quiz.id);
 
     await expect(page.locator('#question-text')).toHaveCSS('white-space', 'pre-wrap');
@@ -406,5 +405,117 @@ test.describe('Start screen and safe saving', () => {
     await examPage.paletteButton(2).click();
     await expect(examPage.textAnswer).toHaveAttribute('spellcheck', 'false');
     await expect(examPage.textAnswer).toHaveAttribute('autocorrect', 'off');
+  });
+
+  test('TC-EXAM-29 leaving the exam page is counted and shown, a refresh is not', async ({
+    signedIn,
+    examPage,
+    page,
+  }) => {
+    await examPage.open(testingQuiz.id);
+    await examPage.leaveAndComeBack();
+    await expect(examPage.leftNote).toHaveText('You left the exam page 1 time. Your teacher can see this.');
+
+    await examPage.refresh();
+    await expect(examPage.progress).toBeVisible();
+    await expect(examPage.leftNote).toBeHidden();
+    // Coming back through the start screen counts too.
+    await page.goto(`/exam.html?quiz=${testingQuiz.id}`);
+    await examPage.start();
+    await expect(examPage.leftNote).toContainText('2 times');
+  });
+
+  test('TC-EXAM-30 the student is told about an answer that did not arrive before the time ran out', async ({
+    signedIn,
+    examPage,
+    resultPage,
+    page,
+  }) => {
+    const attemptId = await examPage.open(testingQuiz.id);
+    await examPage.choose(correctOption(first));
+    await examPage.paletteButton(2).click();
+    await page.context().setOffline(true);
+    await examPage.option(correctOption(second)).click();
+    await expect(examPage.error).toContainText('Not saved yet: question 2.');
+    expireAttempt(attemptId);
+    await page.context().setOffline(false);
+
+    await expect(resultPage.score).toHaveText('1 / 5');
+    await expect(resultPage.notice).toHaveText(
+      'Time is up. The exam was submitted automatically. 1 answer did not reach the server in time and is not counted.'
+    );
+  });
+
+  test('TC-EXAM-31 the exam runs in full screen, and the questions are hidden outside it', async ({
+    signedIn,
+    examPage,
+    page,
+  }) => {
+    await examPage.open(testingQuiz.id);
+    expect(await page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
+    await examPage.choose(correctOption(first));
+
+    await examPage.leaveFullScreen();
+    await expect(examPage.backToExamButton).toBeVisible();
+    await expect(examPage.question(first.text)).toBeHidden();
+    await expect(examPage.timer).toBeVisible(); // the time keeps running
+    await examPage.backToExamButton.click();
+
+    expect(await page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
+    await expect(examPage.option(correctOption(first))).toBeChecked();
+    await expect(examPage.leftNote).toContainText('1 time.');
+  });
+
+  test('TC-EXAM-32 copying, pasting, dragging, right-clicking and printing are off, typing works', async ({
+    signedIn,
+    examPage,
+    page,
+  }) => {
+    await examPage.open(mixedQuiz.id);
+    const actions = ['copy', 'cut', 'paste', 'dragstart', 'drop', 'contextmenu'];
+    expect(await examPage.allowedActions(actions)).toEqual([]);
+    await expect(examPage.note).toHaveText('Copying and pasting are off during the exam.');
+    // Ctrl+A does not select the question.
+    await page.keyboard.press('ControlOrMeta+a');
+    expect(await page.evaluate(() => getSelection().toString())).not.toContain(mixedQuiz.questions[0].text);
+
+    await examPage.paletteButton(4).click();
+    await examPage.typeAnswer('my own words');
+    await expect(examPage.textAnswer).toHaveValue('my own words');
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('#question-text')).toBeHidden();
+  });
+
+  test('TC-EXAM-33 a window beside the exam is noticed too, and one absence counts once', async ({
+    signedIn,
+    examPage,
+    page,
+  }) => {
+    await examPage.open(testingQuiz.id);
+    // The exam page stays visible, it only loses the focus.
+    await page.evaluate(() => {
+      dispatchEvent(new Event('blur'));
+      dispatchEvent(new Event('focus'));
+    });
+    await expect(examPage.leftNote).toContainText('1 time.');
+    // Leaving full screen for another app sends several signals.
+    await examPage.leaveFullScreen();
+    await examPage.leaveAndComeBack();
+    await examPage.backToExamButton.click();
+    await expect(examPage.leftNote).toContainText('2 times.');
+  });
+
+  test('TC-EXAM-34 a browser without full screen, such as Safari on an iPhone, can still take the exam', async ({
+    signedIn,
+    examPage,
+    resultPage,
+    page,
+  }) => {
+    await examPage.switchFullScreenOff();
+    await examPage.open(testingQuiz.id);
+    await page.reload();
+    await examPage.choose(correctOption(first));
+    await examPage.submit();
+    await expect(resultPage.score).toHaveText('1 / 5');
   });
 });

@@ -701,7 +701,15 @@ details table {
   }
   .topnav {
     order: 3;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0;
     width: 100%;
+  }
+  .topnav a {
+    padding: 0.4rem 0.5rem;
+    font-size: 0.95rem;
+    white-space: nowrap;
   }
   .user span:last-child {
     display: none;
@@ -724,7 +732,7 @@ details table {
     width: 100%;
   }
   .filters label {
-    grid-template-columns: 6rem 1fr;
+    grid-template-columns: minmax(6rem, auto) 1fr;
   }
 
   /* Each table row becomes a card, with the column name beside every value. */

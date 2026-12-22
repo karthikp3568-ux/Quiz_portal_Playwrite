@@ -32,6 +32,7 @@ test(
       await teacherPage.newQuizLink.click();
       await editorPage.title.fill(title);
       await editorPage.published.check();
+      await editorPage.shuffle.uncheck(); // the student answers in this order
       await editorPage.fillQuestion(1, questions[0]);
       await editorPage.addQuestionButton.click();
       await editorPage.fillQuestion(2, questions[1]);

@@ -1,6 +1,7 @@
 import {
   $,
   api,
+  count,
   el,
   formatDate,
   icon,
@@ -120,6 +121,25 @@ function showReview(result) {
   $('only-missed').hidden = missed === 0 || missed === result.total;
 }
 
+// The student can practise what went wrong, once the correct answers are shown.
+function showPractice({ answersShown, total, score }) {
+  $('practice').href = `/practice.html?attempt=${encodeURIComponent(attemptId)}`;
+  $('practice').textContent = `Practise ${count(total - score, 'missed question')}`;
+  $('practice').hidden = !answersShown || total === score;
+}
+
+// What the student should know about how the exam ended.
+function endNotice({ autoSubmitted, preview }) {
+  const notes = [];
+  if (autoSubmitted) notes.push('Time is up. The exam was submitted automatically.');
+  else if (preview) notes.push('This was a preview. It is not counted in any results.');
+  if (lost > 0) {
+    const verbs = lost === 1 ? 'is' : 'are';
+    notes.push(`${count(lost, 'answer')} did not reach the server in time and ${verbs} not counted.`);
+  }
+  return notes.join(' ');
+}
+
 function toggleMissed() {
   const only = $('only-missed').getAttribute('aria-pressed') !== 'true';
   $('only-missed').setAttribute('aria-pressed', String(only));
@@ -166,6 +186,7 @@ $('print').addEventListener('click', () => window.print());
 $('only-missed').addEventListener('click', toggleMissed);
 
 const isNew = takeFromAddress('new') !== null;
+const lost = Number(takeFromAddress('lost')) || 0;
 const [me, { ok, data }] = await Promise.all([
   setUpHeader(),
   api('GET', `/api/attempts/${encodeURIComponent(attemptId)}/result`),
@@ -174,12 +195,12 @@ if (ok) {
   document.title = `${data.quizTitle} result - Quiz Portal`;
   showScore(data);
   showReview(data);
-  if (data.autoSubmitted) showNotice('Time is up. The exam was submitted automatically.');
-  else if (data.preview) showNotice('This was a preview. It is not counted in any results.');
+  if (endNotice(data)) showNotice(endNotice(data));
   if (me.ok && me.data.role === 'teacher') {
     showForTeacher(data);
   } else {
     showPinned(data);
+    showPractice(data);
     if (isNew && data.passed) throwConfetti();
     showStep(data);
   }

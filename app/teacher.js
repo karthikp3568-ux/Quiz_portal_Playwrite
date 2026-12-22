@@ -5,7 +5,7 @@ const db = require('./db');
 const { isDemo, NO_PASSWORD } = require('./seed');
 const quizRules = require('./quiz');
 
-const { isFinished, publishError, parseQuiz, copyQuiz, isOpen, grade, bestResult } = quizRules;
+const { isFinished, publishError, parseQuiz, copyQuiz, availability, isOpen, grade, bestResult } = quizRules;
 const { progress, markAgain, isOutdated, analyse } = quizRules;
 
 const MAX_EXTRA_ATTEMPTS = 10;
@@ -152,6 +152,7 @@ teacher.get('/quizzes/:quizId/results', (req, res) => {
       studentEmail: a.studentEmail,
       submittedAt: a.submittedAt,
       autoSubmitted: a.autoSubmitted,
+      timesLeft: a.timesLeft,
       ...grade(a),
     })),
     students: studentRows(quiz, attempts),
@@ -163,6 +164,12 @@ teacher.post('/quizzes/:quizId/extra-attempts', (req, res) => {
   const { quiz } = req;
   const student = findStudent(req.body?.studentId);
   if (!student) return res.status(404).json(NO_STUDENT);
+  // The student could not use it, so the teacher hears that now and not from the student.
+  if (availability(quiz) === 'closed') {
+    return res.status(409).json({
+      error: 'This quiz is closed. Give it a later closing time first, then allow another try.',
+    });
+  }
   const attempts = db.attempts.ofUser(student.id).filter((a) => a.quizId === quiz.id);
   const { maxAttempts } = progress(quiz, attempts, db.extraAttempts.count(student.id, quiz.id));
   // Counted from what the student has now, so it also works after the limit was lowered.
@@ -204,6 +211,20 @@ teacher.get('/students', (req, res) => {
       };
     })
   );
+});
+
+// Every student's best mark in every quiz, in one table. A draft nobody has taken is left out.
+teacher.get('/marks', (req, res) => {
+  const byStudent = Map.groupBy(db.attempts.submittedByStudents(), (a) => a.userId);
+  const quizzes = db.quizzes.all().filter((quiz) => quiz.published || db.attempts.studentsTook(quiz.id));
+  res.json({
+    quizzes: quizzes.map(({ title }) => title),
+    students: db.users.students().map(({ id, name, email }) => {
+      const byQuiz = Map.groupBy(byStudent.get(id) ?? [], (a) => a.quizId);
+      const marks = quizzes.map((quiz) => bestResult(byQuiz.get(quiz.id) ?? [])?.percent ?? null);
+      return { name, email, marks, averagePercent: average(marks.filter((mark) => mark !== null)) };
+    }),
+  });
 });
 
 // There is no email, so a student who forgot the password asks the teacher, who reads this out.

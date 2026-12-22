@@ -31,6 +31,11 @@
   align-items: center;
   gap: 0.25rem;
 }
+/* Two lines in the quiz table: the links, then the icons. In one line the table is wider than the page. */
+#quizzes .row-actions {
+  flex-wrap: wrap;
+  min-width: 17.5rem;
+}
 .status-cell {
   display: flex;
   flex-wrap: wrap;
@@ -694,5 +699,37 @@ h1 + .step-title {
 @media (max-width: 760px) {
   .run-about .about-list {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- why playwright ---------- */
+
+.answer {
+  margin-top: 1rem;
+  font-size: 1.2rem;
+}
+.reasons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reasons h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+.reasons .icon {
+  color: var(--accent);
+}
+.reasons p {
+  margin: 0.5rem 0 0;
+}
+@media (min-width: 761px) {
+  .compare td {
+    width: 33%;
   }
 }

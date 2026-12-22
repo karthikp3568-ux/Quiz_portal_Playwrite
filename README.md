@@ -89,8 +89,14 @@ $env:TEACHER_EMAIL = "you@example.com"; $env:TEACHER_PASSWORD = "choose-a-passwo
 - The timer does not depend on the computer's clock, and asks the server again when the page comes back
 - A refresh keeps the current question. If the session ends, the exam stays open and says what to do.
 - Clear an answer, mark for review, jump with the question palette, keyboard keys A to F and Enter
+- **Against cheating:** the exam runs in full screen and hides the questions outside it. Copying, pasting,
+  right-clicking and printing are off. Leaving is counted, also for a window beside the exam. During an exam a
+  student is signed in on one computer only.
 - Automatic submission when time runs out or the quiz closes, even if the browser is closed
 - Result with explanations, the student's name and a one-decimal percentage (66.7%), printable or saved as PDF
+- **Practise the missed questions** from the result: no timer, and the result does not change
+- A quiz that closes before the full time says how many minutes are really left, before the timer starts
+- The result says so when an answer did not reach the server before the time ran out
 - Retakes, if the teacher allows them. Correct answers stay hidden until the last attempt and the closing time.
 - Account page to change the password
 - Light and dark mode, and a phone layout
@@ -100,13 +106,16 @@ $env:TEACHER_EMAIL = "you@example.com"; $env:TEACHER_PASSWORD = "choose-a-passwo
 - Create, edit, duplicate and delete quizzes. Publish and unpublish from the list.
 - Unfinished drafts can be saved. Publishing needs every question to be complete, and the editor jumps to
   the question that needs work.
-- Set duration, pass mark, attempts allowed, random order, and an optional opening and closing time
+- Set duration, pass mark, attempts allowed, random order (on for new quizzes), and an optional opening and closing time
 - Preview a quiz as a student, drafts too. Previews never count in the results.
 - Paste many questions at once, or copy them from other quizzes with the question bank
 - After fixing a wrong answer key, **Mark again** corrects the results that were already submitted
 - Results with the average and pass rate per student, how many chose each option, a "Check the answer key"
   hint, every student with Passed, Failed, Writing or Not taken, and **Download as CSV**
 - **Allow another try** for one student, for example after a computer failure
+- See how often each student left the exam page. The student is told about this. It is a hint, not a proof.
+- **Copy link** puts the address of a quiz on the clipboard, ready for a message to the students
+- **Download all marks**: one file for Excel with every student and the best mark in every quiz
 - Students page: find a student and reset a forgotten password. The temporary password is shown once.
 - A quiz that students have taken cannot be deleted, so no result is lost. It can be unpublished.
 - Two windows cannot overwrite each other's changes: the second save gets a clear message
@@ -122,13 +131,15 @@ All teachers share the same quizzes.
 | `/dashboard.html` | students | Quizzes, progress and attempt history |
 | `/exam.html?quiz=...` | students, teachers | Start screen and the exam (a teacher's exam is a preview) |
 | `/result.html?attempt=...` | students, teachers | Score and answer review |
+| `/practice.html?attempt=...` | students | Practise the questions missed in one exam |
 | `/account.html` | everyone signed in | Change the password |
 | `/teacher.html` | teachers | Quiz list and what needs attention |
 | `/quiz-editor.html` | teachers | Create or edit a quiz |
 | `/quiz-results.html?quiz=...` | teachers | Statistics, students and question analysis |
-| `/students.html` | teachers | Every student, and password resets |
+| `/students.html` | teachers | Every student, all marks as one file, and password resets |
 | `/testing.html` | everyone | Results of the last full test run |
 | `/test-runner.html` | teachers | Run any kind of testing and watch the results arrive |
+| `/why-playwright.html` | teachers | Why this project uses Playwright and not Selenium |
 
 A wrong address shows a "Page not found" page with status 404.
 
@@ -193,5 +204,9 @@ API, server and accessibility tests do not depend on the browser, so they run on
 - The automatic accessibility scan finds many problems, but not all. It does not replace a manual check
   with a keyboard and a screen reader.
 - WebKit is Safari's engine, but it is not the Safari app itself.
+- No web page can stop a second phone or a photo of the screen, and a student with technical skills can switch off
+  the full screen and copy rules in the browser. The server's rules (time, score, answers) cannot be switched off.
+- Anyone can register, so a student could make a second account to see the questions. Set a closing time: it keeps
+  the correct answers hidden until everyone has finished.
 - Rate limits are kept in memory, so they start again when the portal restarts.
 - The GitHub workflow runs only after the project is pushed to GitHub.

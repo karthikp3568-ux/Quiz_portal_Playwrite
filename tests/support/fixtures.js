@@ -6,6 +6,7 @@ const { RegisterPage } = require('../pages/register.page');
 const { DashboardPage } = require('../pages/dashboard.page');
 const { ExamPage } = require('../pages/exam.page');
 const { ResultPage } = require('../pages/result.page');
+const { PracticePage } = require('../pages/practice.page');
 const { TeacherPage } = require('../pages/teacher.page');
 const { QuizEditorPage } = require('../pages/quiz-editor.page');
 
@@ -41,6 +42,7 @@ const test = base.test.extend({
   dashboardPage: async ({ page }, use) => use(new DashboardPage(page)),
   examPage: async ({ page }, use) => use(new ExamPage(page)),
   resultPage: async ({ page }, use) => use(new ResultPage(page)),
+  practicePage: async ({ page }, use) => use(new PracticePage(page)),
   teacherPage: async ({ page }, use) => use(new TeacherPage(page)),
   editorPage: async ({ page }, use) => use(new QuizEditorPage(page)),
 

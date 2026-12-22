@@ -9,8 +9,8 @@ const testRunner = require('./test-runner');
 const quizRules = require('./quiz');
 const { seed, demoUser, isDemo, DEMO_ENABLED, NO_PASSWORD } = require('./seed');
 
-const { publishError, availability, buildPaper, publicQuestion, isOpen, cleanAnswer, grade, review } =
-  quizRules;
+const { publishError, availability, examMinutes, buildPaper, publicQuestion, isOpen } = quizRules;
+const { cleanAnswer, grade, review, missedQuestions, checkPractice } = quizRules;
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -145,6 +145,8 @@ function quizCard(quiz, user, attempts) {
     title: quiz.title,
     description: quiz.description,
     durationMinutes: quiz.durationMinutes,
+    // Less than durationMinutes when the quiz closes before the full time is over.
+    minutesIfStarted: preview ? quiz.durationMinutes : examMinutes(quiz),
     passPercent: quiz.passPercent,
     questionCount: quiz.questions.length,
     maxAttempts,
@@ -223,6 +225,7 @@ app.post('/api/quizzes/:quizId/start', (req, res) => {
       paper: buildPaper(quiz),
     });
     attempt = db.attempts.byId(id);
+    if (user.role === 'student') auth.endOtherSessions(req, user);
   }
   res.json({
     attemptId: attempt.id,
@@ -296,6 +299,12 @@ app.put('/api/attempts/:attemptId/review', canChange, (req, res) => {
   res.status(204).end();
 });
 
+// The exam page reports each time the student comes back to it. This is a hint for the teacher and
+// no proof: a phone call also counts, and a second device is never seen.
+app.post('/api/attempts/:attemptId/left', canChange, (req, res) => {
+  res.json({ timesLeft: db.attempts.addTimeLeft(req.attempt.id) });
+});
+
 // Whether time ran out is decided by closeExpired, never by the student's browser.
 app.post('/api/attempts/:attemptId/submit', canChange, (req, res) => {
   db.attempts.submit(req.attempt.id);
@@ -314,13 +323,22 @@ function attemptsLeft(attempt, quiz) {
 
 // Correct answers stay hidden while the student can still take the quiz again, and until the
 // quiz closes, so nobody passes them on to students who are still writing.
-app.get('/api/attempts/:attemptId/result', (req, res) => {
-  const { attempt, user } = req;
-  if (isOpen(attempt)) return res.status(409).json({ error: 'This exam has not been submitted yet.' });
+function answerAccess(attempt, user) {
   const quiz = db.quizzes.byId(attempt.quizId);
   const left = attempt.preview ? 0 : attemptsLeft(attempt, quiz);
   const closesLater = quiz?.closesAt != null && availability(quiz) !== 'closed';
   const answersShown = user.role === 'teacher' || (left === 0 && !closesLater);
+  return { left, answersShown, answersFrom: !answersShown && left === 0 ? quiz.closesAt : null };
+}
+
+function isSubmitted(req, res, next) {
+  if (isOpen(req.attempt)) return res.status(409).json({ error: 'This exam has not been submitted yet.' });
+  next();
+}
+
+app.get('/api/attempts/:attemptId/result', isSubmitted, (req, res) => {
+  const { attempt, user } = req;
+  const { left, answersShown, answersFrom } = answerAccess(attempt, user);
   res.json({
     quizId: attempt.quizId,
     quizTitle: attempt.paper.title,
@@ -332,9 +350,32 @@ app.get('/api/attempts/:attemptId/result', (req, res) => {
     ...grade(attempt),
     attemptsLeft: left,
     answersShown,
-    answersFrom: !answersShown && left === 0 ? quiz.closesAt : null,
+    answersFrom,
     review: review(attempt, answersShown),
   });
+});
+
+// Practising the missed questions tells the correct answers, so it opens together with them.
+function canPractise(req, res, next) {
+  if (!answerAccess(req.attempt, req.user).answersShown) {
+    return res.status(403).json({ error: 'You can practise once the correct answers are shown.' });
+  }
+  next();
+}
+
+app.get('/api/attempts/:attemptId/practice', isSubmitted, canPractise, (req, res) => {
+  res.json({
+    quizTitle: req.attempt.paper.title,
+    questions: missedQuestions(req.attempt).map(publicQuestion),
+  });
+});
+
+app.post('/api/attempts/:attemptId/practice', isSubmitted, canPractise, (req, res) => {
+  const question = findQuestion(req);
+  const answer = question && cleanAnswer(question, req.body.answer);
+  if (answer === undefined) return res.status(400).json({ error: 'Invalid question or answer.' });
+  if (answer === null) return res.status(400).json({ error: 'Give an answer first.' });
+  res.json(checkPractice(question, answer));
 });
 
 app.use('/api/teacher', only('teacher'), teacher);
@@ -368,12 +409,14 @@ const PAGE_ROLES = {
   '/dashboard.html': ['student'],
   '/exam.html': ['student', 'teacher'],
   '/result.html': ['student', 'teacher'],
+  '/practice.html': ['student'],
   '/account.html': ['student', 'teacher'],
   '/teacher.html': ['teacher'],
   '/quiz-editor.html': ['teacher'],
   '/quiz-results.html': ['teacher'],
   '/students.html': ['teacher'],
   '/test-runner.html': ['teacher'],
+  '/why-playwright.html': ['teacher'],
 };
 const HOME_PAGES = ['/dashboard.html', '/teacher.html'];
 

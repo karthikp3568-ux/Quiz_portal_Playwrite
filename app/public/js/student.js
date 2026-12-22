@@ -1,4 +1,5 @@
-// What a student has done and what comes next. Used by the dashboard and the result page.
+// What a student has done and what comes next. Used by the student's pages.
+import { count } from './common.js';
 
 // The same rule as the server: compared before rounding, so 66.67% does not pass a 67% mark.
 export function hasPassed({ bestPercent, questionCount, passPercent }) {
@@ -14,6 +15,12 @@ export function nextQuiz(quizzes) {
     quizzes.find((quiz) => quiz.canStart) ??
     quizzes.find((quiz) => quiz.canRetake && !hasPassed(quiz))
   );
+}
+
+// "3 minutes" when the quiz closes before the full time is over. Otherwise null.
+export function shortTime({ minutesIfStarted, durationMinutes }) {
+  if (minutesIfStarted >= durationMinutes) return null;
+  return minutesIfStarted < 1 ? 'less than 1 minute' : count(minutesIfStarted, 'minute');
 }
 
 // The start screen of the exam. The timer starts only there.

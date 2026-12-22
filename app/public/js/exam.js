@@ -1,6 +1,8 @@
 import { $, api, count, el, formatDate, icon, stayWhenSignedOut } from './common.js';
 import { cover } from './cover.js';
-import { HINTS, optionLabel } from './question.js';
+import { enterFullScreen, guardExam, leaveFullScreen } from './exam-guard.js';
+import { answerField, HINTS, optionLabel } from './question.js';
+import { shortTime } from './student.js';
 
 const WARNING_SECONDS = 60;
 const EARLY_NOTE_SECONDS = 300;
@@ -35,7 +37,9 @@ const clock = (seconds) =>
 
 function openResult() {
   sessionStorage.removeItem(questionKey(exam.attemptId));
-  location.replace(`${resultUrl(exam.attemptId)}&new=1`);
+  // Answers the server did not get before the exam closed, for example without a connection.
+  const lost = Object.keys(unsaved).length;
+  location.replace(`${resultUrl(exam.attemptId)}&new=1${lost > 0 ? `&lost=${lost}` : ''}`);
 }
 
 function showStatus(text, className = '') {
@@ -114,15 +118,7 @@ function choice(type, text, index) {
 
 function textAnswer() {
   const { id } = question();
-  const input = el('input', {
-    type: 'text',
-    maxlength: 200,
-    autocomplete: 'off',
-    autocorrect: 'off',
-    autocapitalize: 'off',
-    spellcheck: 'false',
-    'aria-label': 'Your answer',
-  });
+  const input = answerField();
   input.value = answerOf(id) ?? '';
   input.addEventListener('input', () => {
     unsaved[id] = input.value;
@@ -239,6 +235,18 @@ async function checkTime() {
   else endsAt = performance.now() + data.remainingSeconds * 1000;
 }
 
+const showNote = (text) => {
+  $('exam-note').textContent = text;
+};
+
+// Tells the server that the student left the exam page and came back, and tells the student so.
+// A refresh does not count.
+async function reportReturn() {
+  if (submitting) return;
+  const { ok, data } = await api('POST', `/api/attempts/${exam.attemptId}/left`);
+  if (ok) showNote(`You left the exam page ${count(data.timesLeft, 'time')}. Your teacher can see this.`);
+}
+
 function setSubmitting(value) {
   submitting = value;
   showPalette();
@@ -335,21 +343,26 @@ function useKeyboard(event) {
 
 // ---------- start screen ----------
 
+// How long the exam takes. Less than the full time when the quiz closes before that.
+function timeRule() {
+  if (quiz.status === 'in-progress') return 'The timer is already running.';
+  const full = count(quiz.durationMinutes, 'minute');
+  const time = shortTime(quiz) ? `only ${shortTime(quiz)}, not ${full}, because the quiz closes soon` : full;
+  return `You get ${time}. The timer starts when you press Start now.`;
+}
+
 function showStart(me) {
   const running = quiz.status === 'in-progress';
   const needed = Math.ceil((quiz.passPercent * quiz.questionCount) / 100);
   const attempt = running ? quiz.attemptsUsed : quiz.attemptsUsed + 1;
   const rules = [
-    [
-      'clock',
-      running
-        ? 'The timer is already running.'
-        : `You get ${count(quiz.durationMinutes, 'minute')}. The timer starts when you press Start now.`,
-    ],
+    ['clock', timeRule()],
     ['list', `${count(quiz.questionCount, 'question')}, in any order you like.`],
     ['target', `${needed} correct ${needed === 1 ? 'answer is' : 'answers are'} enough to pass.`],
-    ['save', 'Answers are saved as you go. You can close the page and come back.'],
+    ['save', 'Answers are saved as you go. If the computer fails, open the quiz again and carry on.'],
     ['alert', 'When the time is up, your exam is submitted for you.'],
+    ['full-screen', 'The exam opens in full screen. Your teacher sees how often you leave it.'],
+    ['cross', 'Copying, pasting and printing are off.'],
   ];
   if (quiz.closesAt)
     rules.push(['clock', `The quiz closes on ${formatDate(quiz.closesAt)}. Exams end then.`]);
@@ -381,13 +394,15 @@ function showStart(me) {
 }
 
 // The exam is shown at once with every button off, and filled in when the server has answered.
-async function start() {
+// "resumed" is true when the student left a running exam and comes back through the start screen.
+async function start(resumed) {
   $('start-error').textContent = '';
   $('start').hidden = true;
   $('exam').hidden = false;
   const { ok, status, data } = await api('POST', `${quizUrl}/start`, { retake: quiz.status === 'completed' });
   if (status === 409) return location.replace(resultUrl(data.attemptId));
   if (!ok) {
+    leaveFullScreen();
     $('exam').hidden = true;
     $('start').hidden = false;
     $('start-error').textContent = data.error;
@@ -403,6 +418,11 @@ async function start() {
   showStatus('All changes saved', 'good');
   ticker = setInterval(tick, 1000);
   tick();
+  guardExam({
+    onReturn: reportReturn,
+    onBlocked: () => showNote('Copying and pasting are off during the exam.'),
+  });
+  if (resumed) reportReturn();
 }
 
 async function load() {
@@ -425,14 +445,17 @@ async function load() {
     quiz.status === 'in-progress' &&
     performance.getEntriesByType('navigation')[0]?.type === 'reload'
   ) {
-    start(); // a refresh in the middle of the exam
+    start(false); // a refresh in the middle of the exam
   } else {
     showStart(me.data);
   }
 }
 
 stayWhenSignedOut();
-$('start-button').addEventListener('click', start);
+$('start-button').addEventListener('click', () => {
+  enterFullScreen();
+  start(quiz.status === 'in-progress');
+});
 $('question').addEventListener('keydown', useKeyboard);
 $('previous').addEventListener('click', () => goTo(current - 1));
 $('next').addEventListener('click', () => goTo(current + 1));

@@ -27,8 +27,8 @@ Say these out loud until they feel natural.
    seconds and see what happens when the internet is lost.
 5. The same tests run in Chromium, Firefox, WebKit and on a mobile screen, and every run ends with a report.
 
-**How big is the suite?** 228 test cases. 121 of them run four times, once in each browser setup, 92 run once
-in Chromium, and 15 unit tests run without a browser, so a full run has 591 tests. The page "How this portal is tested" (a link on the login page) shows the
+**How big is the suite?** 253 test cases. 135 of them run four times, once in each browser setup, 100 run once
+in Chromium, and 18 unit tests run without a browser, so a full run has 658 tests. The page "How this portal is tested" (a link on the login page) shows the
 exact numbers of your last `npm test`.
 
 ## 2. What happens when you run `npm test`
@@ -567,7 +567,7 @@ trace. With `npm run report` I can open the trace and look at each step.
 This project needs waiting, clock control, API calls, several browsers and reports. Playwright has all of them in
 one package. Selenium controls the browser, but the test runner, the API calls and the reports come from other
 tools, and I would set up the waiting myself. Selenium is still a good choice for other languages and for teams
-that already use it.
+that already use it. The page **Why Playwright** in the teacher's menu shows this comparison.
 
 **9. Why not Cypress?**
 Cypress can also control the clock and the network. But it is built around one browser tab, and I need two: in
@@ -667,8 +667,8 @@ and reliable results. It is one number in `playwright.config.js`.
 **27. Why do you not test everything through the browser?**
 Browser tests are the slowest and have the most parts that can fail. The common advice is the test pyramid: many
 small, fast tests at the bottom and few long ones at the top. Here the rules are checked through the API, each page
-has its own browser tests, and one long test covers the whole way. My pyramid has no layer of unit tests for single
-functions. That would be the next thing to add.
+has its own browser tests, and one long test covers the whole way. At the bottom are 18 unit tests that call the
+marking functions directly.
 
 **28. What is regression testing, and where do you do it?**
 It means running the existing tests again after a change, to see that nothing broke. I use `npm run test:quick`
@@ -699,6 +699,77 @@ can start it, only one run goes at a time, and it is switched off on a live serv
 **33. What is thread testing?**
 Following one thread of work through every part of the system. TC-FLOW-01 does it: a teacher publishes a quiz, a
 student takes it, and the result comes back to the teacher.
+
+### Questions from the review agents
+
+Three AI agents discussed this project: one asked like a teacher, one like a student and a teacher who use the
+portal, and one answered from the code. These are their best questions, with short answers.
+
+**34. Does Playwright wait for the text, or look only once?**
+`await expect(locator).toHaveText('3 / 5')` looks again and again for up to 5 seconds. But
+`expect(await locator.textContent())` reads the text once and can be too early. So I use the first form. A few tests
+read once on purpose, for example when the clock is paused and nothing can change.
+
+**35. A test fails, is repeated and passes. Is that a pass?**
+Playwright calls it "flaky", and the run still counts as successful. On my computer tests are never repeated, so I see
+every failure. On GitHub each failed test is repeated once, because those computers can be slow.
+
+**36. What does `page.clock` change, and what does it not change?**
+Only the browser's clock. The server has its own. That is why the timer tests also move the deadline in the test
+database. If the page's timer is broken, TC-TIME-01 to 03 should fail. If the server's check is missing, TC-API-18
+should fail.
+
+**37. A student chooses two of three right options. How many marks?**
+None. "Choose many" needs all the right options and no wrong one (TC-RES-07). Every question counts one mark, and there
+are no negative marks. This is simple and fair to explain. Marks for each question would be a next step.
+
+**38. The internet stops in the last minute. What happens?**
+Answers that were saved before count. The page keeps trying to send the others. If the time runs out first, the
+server does not take them any more, and the result says how many did not arrive (TC-EXAM-30). Before this review the
+student was not told (DEF-34).
+
+**39. How do you stop students from cheating?**
+Five simple rules, and each has a test:
+
+- The exam runs in full screen. Outside it the questions are hidden, and the time keeps running (TC-EXAM-31).
+- Copying, pasting, right-clicking and printing are off (TC-EXAM-32).
+- Leaving the exam is counted, also for a window beside it. The student and the teacher see the number (TC-EXAM-33,
+  TC-TEACH-25).
+- During an exam a student is signed in on one computer only, so a friend cannot write along (TC-API-76).
+- The correct answers are never sent to the browser during the exam (TC-API-02).
+
+**What can it not stop?** A second phone, a photo of the screen, or a person in the room. No web page can. The count is
+a hint and no proof, because a phone call also counts. So the exam is not ended automatically: the teacher decides.
+
+**40. How do the marks get into the college's list?**
+**Download all marks** on the Students page makes one file for Excel: a row for each student, a column for each quiz,
+with the best mark or "Not taken" (TC-STU-03). Each quiz also has its own file with every attempt.
+
+**41. The computer with the portal restarts during an exam. What is lost?**
+Nothing that was saved. Accounts, sessions and answers are in a database file, and TC-SRV-01 restarts the portal to
+prove it. The time keeps running. There is no automatic backup, so copy `app/data/portal.db` while the portal is
+stopped.
+
+**42. A student says: "I did not choose that answer."**
+The teacher can open the exam and see the saved answer to every question (TC-TEACH-06). The portal does not store when
+each answer was saved or what it was before. That is a known limit.
+
+**43. How does a student learn from the mistakes?**
+The result has a button **Practise 2 missed questions**. It asks only those, without a timer, and shows the right
+answer and the reason. The result does not change (TC-PRAC-01). It opens only when the correct answers are shown, so
+nobody can use it to find the answers early (TC-API-72).
+
+**44. A quiz takes 10 minutes and closes in 5. What does a late student see?**
+"You get only 5 minutes, not 10 minutes, because the quiz closes soon", on the start screen, before the timer starts
+(TC-DASH-09). TC-UNIT-16 checks the calculation at its limits.
+
+**45. One student has finished, others are still writing. Can the first one pass on the answers?**
+Not if the quiz has a closing time: the correct answers then stay hidden until it closes (TC-API-52). Without a closing
+time the student sees them after the last attempt. So for a real exam, set a closing time.
+
+**46. What did you leave out on purpose?**
+Marks for each question, extra time for one student, a history of every answer, and separate classes. Each needs more
+rules and more tests. I wanted a portal that I can explain and test completely.
 
 ### Bugs put in on purpose
 

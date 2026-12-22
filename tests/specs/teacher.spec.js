@@ -39,6 +39,7 @@ test.describe('Teacher panel', () => {
       await teacherPage.newQuizLink.click();
       await editorPage.title.fill(title);
       await editorPage.published.check();
+      await editorPage.shuffle.uncheck(); // the answers below follow this order
       await editorPage.addQuestionButton.click();
       await editorPage.addQuestionButton.click();
       for (const [i, question] of questions.entries()) await editorPage.fillQuestion(i + 1, question);
@@ -67,6 +68,7 @@ test.describe('Teacher panel', () => {
   }) => {
     const { title } = newQuiz();
     await editorPage.open();
+    await expect(editorPage.shuffle).toBeChecked(); // on unless switched off
     await editorPage.title.fill(title);
     await editorPage.fillQuestion(1, { ...questions[0], answer: [] });
     await editorPage.published.check();
@@ -435,6 +437,76 @@ test.describe('Teacher panel', () => {
 
     await expect(page.getByRole('status')).toHaveText('1 result marked again with the current answer key.');
     await expect(page.getByTestId('average')).toHaveText('100%');
+  });
+
+  test('TC-TEACH-24 the exam link is copied, or shown when the browser blocks copying', async ({
+    teacherPage,
+    createQuiz,
+    page,
+    baseURL,
+  }) => {
+    const quiz = await createQuiz();
+    const draft = await createQuiz({ published: false });
+    const link = `${baseURL}/exam.html?quiz=${quiz.id}`;
+    // Only Chromium lets a test read the real clipboard, so a stand-in keeps the text.
+    await page.addInitScript(() => {
+      const writeText = async (text) => {
+        if (window.blocked) throw new Error('blocked');
+        window.copied = text;
+      };
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText } });
+    });
+    await teacherPage.open();
+    await teacherPage.action('Copy link to', quiz.title).click();
+    await expect(teacherPage.notice).toContainText('is copied');
+    expect(await page.evaluate(() => window.copied)).toBe(link);
+
+    await page.evaluate(() => {
+      window.blocked = true;
+    });
+    await teacherPage.action('Copy link to', quiz.title).click();
+    await expect(teacherPage.notice).toHaveText(`Copy this link for your students: ${link}`);
+    await expect(teacherPage.action('Copy link to', draft.title)).toHaveCount(0);
+  });
+
+  test('TC-TEACH-25 the results show how often each student left the exam', async ({
+    createQuiz,
+    newStudentClient,
+    page,
+  }) => {
+    const quiz = await createQuiz();
+    const client = await newStudentClient();
+    const { attemptId } = await (await client.post(`/api/quizzes/${quiz.id}/start`, { data: {} })).json();
+    for (let i = 0; i < 2; i += 1) await client.post(`/api/attempts/${attemptId}/left`);
+    await client.post(`/api/attempts/${attemptId}/submit`);
+    await page.goto(`/quiz-results.html?quiz=${quiz.id}`);
+
+    const row = page.locator('#attempts').getByRole('row');
+    await expect(row.getByRole('cell').nth(4)).toHaveText('2 times');
+  });
+
+  test('TC-TEACH-26 on a slow connection the editor appears only after the quiz has loaded', async ({
+    teacherPage,
+    editorPage,
+    createQuiz,
+    page,
+  }) => {
+    const quiz = await createQuiz({ published: false });
+    let finishLoading;
+    const loading = new Promise((resolve) => {
+      finishLoading = resolve;
+    });
+    await page.route(`**/api/teacher/quizzes/${quiz.id}`, async (route) => {
+      await loading;
+      await route.continue();
+    });
+    await editorPage.open(quiz.id);
+    await expect(editorPage.title).toBeHidden();
+
+    finishLoading();
+    await editorPage.published.check();
+    await editorPage.saveButton.click();
+    await expect(teacherPage.row(quiz.title)).toContainText('Published');
   });
 });
 

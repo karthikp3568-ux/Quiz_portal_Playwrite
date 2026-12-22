@@ -13,7 +13,7 @@ import {
   withIcon,
 } from './common.js';
 import { cover } from './cover.js';
-import { examUrl, hasPassed, nextQuiz } from './student.js';
+import { examUrl, hasPassed, nextQuiz, shortTime } from './student.js';
 
 const ORDER = ['in-progress', 'not-started', 'completed'];
 const START_TEXT = { 'in-progress': 'Resume exam', 'not-started': 'Start exam', completed: 'Retake exam' };
@@ -42,6 +42,7 @@ function whenText(quiz) {
   if (quiz.status === 'in-progress') return `${count(Math.ceil(quiz.remainingSeconds / 60), 'minute')} left`;
   if (quiz.availability === 'upcoming') return `Opens ${formatDate(quiz.opensAt)}`;
   if (quiz.availability === 'closed') return 'Closed';
+  if (shortTime(quiz)) return `Closes soon: you would get ${shortTime(quiz)}`;
   return quiz.closesAt ? `Closes ${formatDate(quiz.closesAt)}` : '';
 }
 

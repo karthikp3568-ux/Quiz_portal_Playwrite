@@ -90,6 +90,13 @@ const isNew = transaction(() => {
       PRAGMA user_version = 2;
     `);
   }
+  if (version < 3) {
+    // How often the student left the exam page and came back.
+    db.exec(`
+      ALTER TABLE attempts ADD COLUMN times_left INTEGER NOT NULL DEFAULT 0;
+      PRAGMA user_version = 3;
+    `);
+  }
   return version === 0;
 });
 
@@ -143,6 +150,7 @@ const toAttempt = (row) =>
     paper: JSON.parse(row.paper),
     answers: JSON.parse(row.answers),
     marked: JSON.parse(row.marked),
+    timesLeft: row.times_left,
     studentName: row.student_name,
     studentEmail: row.student_email,
     preview: row.student_role === 'teacher',
@@ -241,6 +249,14 @@ const attempts = {
       .map(toAttempt),
   submittedByStudents: () =>
     sql(`${ATTEMPTS} WHERE submitted_at IS NOT NULL AND users.role = 'student'`).all().map(toAttempt),
+  // True while the user is in the middle of an exam.
+  isWriting: (userId) =>
+    Boolean(
+      sql('SELECT 1 FROM attempts WHERE user_id = ? AND submitted_at IS NULL AND deadline > ? LIMIT 1').get(
+        userId,
+        Date.now()
+      )
+    ),
   studentsTook: (quizId) =>
     Boolean(
       sql(
@@ -254,6 +270,10 @@ const attempts = {
     sql('UPDATE attempts SET answers = ? WHERE id = ?').run(JSON.stringify(answers), id),
   saveMarked: (id, marked) =>
     sql('UPDATE attempts SET marked = ? WHERE id = ?').run(JSON.stringify(marked), id),
+  // Counts one more return to the exam page, and gives the new number.
+  addTimeLeft: (id) =>
+    sql('UPDATE attempts SET times_left = times_left + 1 WHERE id = ? RETURNING times_left').get(id)
+      .times_left,
   savePapers: (list) =>
     transaction(() => {
       for (const { id, paper } of list) {

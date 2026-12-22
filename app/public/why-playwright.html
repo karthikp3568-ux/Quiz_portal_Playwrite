@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Why Playwright - Quiz Portal</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/teacher.css" />
+    <script src="/js/theme.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="32" height="32" /> Quiz Portal</a>
+      <nav class="topnav" aria-label="Teacher pages">
+        <a href="/teacher.html">Quizzes</a>
+        <a href="/students.html">Students</a>
+        <a href="/test-runner.html">Run tests</a>
+        <a href="/why-playwright.html" aria-current="page">Why Playwright</a>
+      </nav>
+      <div class="topbar-actions">
+        <a id="user" class="user" href="/account.html" title="Your account"></a>
+        <button
+          id="theme-toggle"
+          class="icon-button"
+          type="button"
+          aria-label="Dark mode"
+          title="Dark mode"
+          aria-pressed="false"
+        >
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
+        </button>
+        <button id="logout" class="quiet" type="button">Sign out</button>
+      </div>
+    </header>
+    <main>
+      <h1>Why Playwright?</h1>
+      <p class="answer card">
+        An online exam has a timer, needs the internet and is opened in many browsers.
+        <strong>Playwright tests all of this with one tool.</strong> With Selenium we would need extra tools
+        and more code of our own.
+      </p>
+
+      <section aria-labelledby="reasons-title">
+        <h2 id="reasons-title">What Playwright gives us</h2>
+        <ul class="reasons" aria-label="What Playwright gives us">
+          <li class="card">
+            <h3>
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#check" /></svg> It waits by itself
+            </h3>
+            <p>Before each click it waits until the button is ready. Our tests need no fixed pauses.</p>
+            <p class="hint">In our project: TC-EXAM-10</p>
+          </li>
+          <li class="card">
+            <h3>
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#clock" /></svg> It controls the clock
+            </h3>
+            <p>A five-minute exam is tested in seconds, and we can stop at exactly 01:00.</p>
+            <p class="hint">In our project: TC-TIME-02 and TC-TIME-03</p>
+          </li>
+          <li class="card">
+            <h3>
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#alert" /></svg> It can cut the
+              connection
+            </h3>
+            <p>We see what happens to the answers when the internet stops in the middle of an exam.</p>
+            <p class="hint">In our project: TC-EXAM-13</p>
+          </li>
+          <li class="card">
+            <h3>
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#full-screen" /></svg> One test, four
+              setups
+            </h3>
+            <p>
+              The same test runs in Chromium, Firefox, WebKit (the engine of Safari) and on a phone screen.
+            </p>
+            <p class="hint">In our project: TC-LOGIN-01</p>
+          </li>
+          <li class="card">
+            <h3>
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#copy" /></svg> Two people at once
+            </h3>
+            <p>A teacher and a student use the portal at the same time, each in a separate window.</p>
+            <p class="hint">In our project: TC-FLOW-01</p>
+          </li>
+          <li class="card">
+            <h3>
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#target" /></svg> It tests the server
+              too
+            </h3>
+            <p>We call the server directly, like a student who tries to cheat without using our page.</p>
+            <p class="hint">In our project: TC-API-05</p>
+          </li>
+          <li class="card">
+            <h3>
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#list" /></svg> Several tests at a
+              time
+            </h3>
+            <p>
+              Three tests run side by side, each with its own new student, so they never disturb each other.
+            </p>
+            <p class="hint">In our project: TC-LOGIN-06</p>
+          </li>
+          <li class="card">
+            <h3>
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#chart" /></svg> It shows why a test
+              failed
+            </h3>
+            <p>It keeps a screenshot and a recording of every step, and writes the report by itself.</p>
+            <p class="hint">In our project: every test that fails</p>
+          </li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="compare-title">
+        <h2 id="compare-title">Playwright and Selenium side by side</h2>
+        <table class="card compare" role="table" aria-labelledby="compare-title">
+          <thead>
+            <tr>
+              <th>What we need</th>
+              <th>Playwright</th>
+              <th>Selenium</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr role="row">
+              <td role="cell" data-label="What we need">Waiting for the page</td>
+              <td role="cell" data-label="Playwright"><strong>Automatic</strong></td>
+              <td role="cell" data-label="Selenium">We write the waits ourselves</td>
+            </tr>
+            <tr role="row">
+              <td role="cell" data-label="What we need">Testing the exam timer</td>
+              <td role="cell" data-label="Playwright"><strong>Clock control is built in</strong></td>
+              <td role="cell" data-label="Selenium">Needs our own JavaScript</td>
+            </tr>
+            <tr role="row">
+              <td role="cell" data-label="What we need">Testing a lost connection</td>
+              <td role="cell" data-label="Playwright"><strong>Built in</strong></td>
+              <td role="cell" data-label="Selenium">Possible, with extra set-up</td>
+            </tr>
+            <tr role="row">
+              <td role="cell" data-label="What we need">Testing the server (API)</td>
+              <td role="cell" data-label="Playwright"><strong>Built in</strong></td>
+              <td role="cell" data-label="Selenium">Needs another library</td>
+            </tr>
+            <tr role="row">
+              <td role="cell" data-label="What we need">Running tests and reports</td>
+              <td role="cell" data-label="Playwright"><strong>Built in</strong></td>
+              <td role="cell" data-label="Selenium">Needs other tools, such as TestNG or pytest</td>
+            </tr>
+            <tr role="row">
+              <td role="cell" data-label="What we need">Recording of a failed test</td>
+              <td role="cell" data-label="Playwright"><strong>Built in</strong></td>
+              <td role="cell" data-label="Selenium">Needs other tools</td>
+            </tr>
+            <tr role="row">
+              <td role="cell" data-label="What we need">Browsers</td>
+              <td role="cell" data-label="Playwright"><strong>Chromium, Firefox and WebKit</strong></td>
+              <td role="cell" data-label="Selenium">Chrome, Edge, Firefox and the real Safari</td>
+            </tr>
+            <tr role="row">
+              <td role="cell" data-label="What we need">Languages</td>
+              <td role="cell" data-label="Playwright"><strong>JavaScript, Python, Java and C#</strong></td>
+              <td role="cell" data-label="Selenium">The same, and also Ruby</td>
+            </tr>
+            <tr role="row">
+              <td role="cell" data-label="What we need">Experience</td>
+              <td role="cell" data-label="Playwright"><strong>From Microsoft, since 2020</strong></td>
+              <td role="cell" data-label="Selenium">Since 2004, used by many companies</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section aria-labelledby="selenium-title">
+        <h2 id="selenium-title">When is Selenium the better choice?</h2>
+        <p>
+          When a team already uses it, needs the real Safari browser, or must support very old browsers. Our
+          project needs none of these, so Playwright fits better.
+        </p>
+        <div class="actions">
+          <a class="button primary" href="/test-runner.html">Run the tests live</a>
+          <a class="button" href="/testing.html">See the last results</a>
+        </div>
+      </section>
+    </main>
+    <script type="module">
+      import { setUpHeader } from '/js/common.js';
+      setUpHeader();
+    </script>
+  </body>
+</html>

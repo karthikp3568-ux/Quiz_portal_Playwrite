@@ -15,6 +15,7 @@ const FEATURES = [
   'exam',
   'timer',
   'result',
+  'practice',
   'teacher',
   'students',
   'account',

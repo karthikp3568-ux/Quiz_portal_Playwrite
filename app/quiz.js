@@ -196,6 +196,14 @@ function shuffled(list) {
   return result;
 }
 
+// How many full minutes an exam gets that starts now, or at the opening time if that is later.
+// It is less than the full time when the quiz closes before that.
+function examMinutes({ durationMinutes, opensAt, closesAt }, now = Date.now()) {
+  if (!closesAt || closesAt <= now) return durationMinutes;
+  const start = Math.max(now, opensAt ?? 0);
+  return Math.min(durationMinutes, Math.floor((closesAt - start) / 60_000));
+}
+
 function shuffleOptions(question) {
   if (question.type === 'text') return question;
   const order = shuffled(question.options.keys()); // old indexes in their new order
@@ -282,6 +290,19 @@ function review(attempt, showAnswers) {
     };
   });
 }
+
+// ---------- practising after the exam ----------
+
+// The questions the student got wrong or left open.
+const missedQuestions = ({ paper, answers }) =>
+  paper.questions.filter((question) => !isCorrect(question, answers[question.id]));
+
+// Marks one practice answer. Nothing is saved, so practising never changes a result.
+const checkPractice = (question, answer) => ({
+  correct: isCorrect(question, answer),
+  correctAnswer: describe(question, question.answer),
+  explanation: question.explanation || null,
+});
 
 // The best of a student's submitted exams with its grade, or null.
 function bestResult(attempts) {
@@ -395,12 +416,15 @@ module.exports = {
   parseQuiz,
   copyQuiz,
   availability,
+  examMinutes,
   buildPaper,
   publicQuestion,
   isOpen,
   cleanAnswer,
   grade,
   review,
+  missedQuestions,
+  checkPractice,
   bestResult,
   progress,
   markAgain,

@@ -49,8 +49,18 @@
         </div>
       </section>
     </main>
+    <main id="outside" class="narrow" hidden>
+      <section class="card" aria-labelledby="outside-title">
+        <h2 id="outside-title">Continue in full screen</h2>
+        <p>The questions are hidden until you are back in full screen. The time keeps running.</p>
+        <div class="actions">
+          <button id="outside-button" class="primary" type="button">Back to the exam</button>
+        </div>
+      </section>
+    </main>
     <main id="exam" class="exam" hidden>
       <p id="time-note" class="time-note" aria-live="polite"></p>
+      <p id="exam-note" class="time-note" aria-live="polite"></p>
       <section class="card question-card" aria-label="Current question">
         <div class="exam-meta">
           <p id="progress" class="lead"></p>
@@ -94,8 +104,8 @@
         </ul>
         <button id="submit" class="wide" type="button" disabled>Submit exam</button>
         <p class="hint">
-          Your answers are saved while you work. You can <a href="/dashboard.html">leave</a> and come back,
-          but the time keeps running.
+          Your answers are saved while you work. If the page closes by accident, open the quiz again. The time
+          keeps running.
         </p>
       </aside>
     </main>

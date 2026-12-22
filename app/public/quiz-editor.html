@@ -30,7 +30,7 @@
     </header>
     <div id="band" class="band"></div>
     <main class="on-band">
-      <form id="quiz-form" class="editor" method="post" novalidate>
+      <form id="quiz-form" class="editor" method="post" novalidate hidden>
         <div class="editor-steps">
           <section class="card" aria-labelledby="page-title">
             <a class="back" href="/teacher.html"
@@ -69,9 +69,12 @@
                 >Closes <span class="optional">(optional)</span> <input id="closesAt" type="datetime-local"
               /></label>
             </div>
-            <p class="hint">An exam ends at the closing time. Correct answers are shown after it.</p>
+            <p class="hint">
+              An exam ends at the closing time, and correct answers are shown after it. Set one for a real
+              exam: without it, a student sees them right after the last attempt and can pass them on.
+            </p>
             <label class="check"
-              ><input id="shuffle" type="checkbox" /> Random question and option order</label
+              ><input id="shuffle" type="checkbox" checked /> Random question and option order</label
             >
             <p id="rules-summary" class="notice"></p>
           </section>

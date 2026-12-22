@@ -6,6 +6,7 @@ class QuizEditorPage {
     this.published = page.getByLabel('Published (students can see it)');
     this.opens = page.getByLabel('Opens');
     this.closes = page.getByLabel('Closes');
+    this.shuffle = page.getByLabel('Random question and option order');
     this.questions = page.getByRole('group', { name: /^Question \d+$/ });
     this.addQuestionButton = page.getByRole('button', { name: 'Add question' });
     this.bankButton = page.getByRole('button', { name: 'Add from question bank' });

@@ -79,6 +79,33 @@ test.describe('Marking', () => {
   });
 });
 
+test.describe('Practising and marking again', () => {
+  test('TC-UNIT-17 practice asks the wrong and the open questions, and marks each answer', () => {
+    const third = { ...single, id: 'q4', explanation: 'Because.' };
+    const attempt = { paper: { questions: [single, multiple, third] }, answers: { q1: 1, q2: [0] } };
+    expect(quiz.missedQuestions(attempt).map(({ id }) => id)).toEqual(['q2', 'q4']);
+    expect(quiz.checkPractice(multiple, [2, 0])).toEqual({
+      correct: true,
+      correctAnswer: 'A, C',
+      explanation: null,
+    });
+    expect(quiz.checkPractice(third, 0)).toEqual({
+      correct: false,
+      correctAnswer: 'B',
+      explanation: 'Because.',
+    });
+  });
+
+  test('TC-UNIT-18 marking again accepts a short answer that was added to the key later', () => {
+    const paper = { passPercent: 50, questions: [typed] };
+    const attempt = { paper, answers: { q3: 'no idea' } };
+    const current = { questions: [{ ...typed, answer: [...typed.answer, 'No idea'] }] };
+    expect(quiz.grade(attempt).score).toBe(0);
+    expect(quiz.isOutdated(attempt, current)).toBe(true);
+    expect(quiz.grade({ ...attempt, paper: quiz.markAgain(paper, current) }).score).toBe(1);
+  });
+});
+
 test.describe('Answers a student sends', () => {
   const cases = [
     { name: 'no answer', question: single, answer: null, expected: null },
@@ -112,6 +139,18 @@ test.describe('Quiz rules', () => {
     expect(quiz.availability(times, 1999)).toBe('open');
     expect(quiz.availability(times, 2000)).toBe('closed');
     expect(quiz.availability({ opensAt: null, closesAt: null }, 0)).toBe('open');
+  });
+
+  test('TC-UNIT-16 an exam gets less than the full time when the quiz closes before that', () => {
+    const minutes = (closesAt, now = 0, opensAt = null) =>
+      quiz.examMinutes({ durationMinutes: 10, opensAt, closesAt: closesAt * 60_000 }, now * 60_000);
+    expect(minutes(11)).toBe(10);
+    expect(minutes(10)).toBe(10);
+    expect(minutes(9.99)).toBe(9);
+    expect(minutes(0.5)).toBe(0);
+    // Counted from the opening time while the quiz is not open yet.
+    expect(minutes(10, 0, 6 * 60_000)).toBe(4);
+    expect(quiz.examMinutes({ durationMinutes: 10, opensAt: null, closesAt: null })).toBe(10);
   });
 
   // Data-driven: one test, with its own ID, for each value at the edges of 1 to 180 minutes.

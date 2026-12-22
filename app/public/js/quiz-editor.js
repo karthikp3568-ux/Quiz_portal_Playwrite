@@ -414,6 +414,8 @@ if (quizId) {
   addQuestions([emptyQuestion('single')]);
 }
 $('save').disabled = !loaded;
+// The form appears only now: the loaded quiz would overwrite anything typed before.
+$('quiz-form').hidden = false;
 if (loaded) {
   savedForm = JSON.stringify(readForm());
   showGuidance();
