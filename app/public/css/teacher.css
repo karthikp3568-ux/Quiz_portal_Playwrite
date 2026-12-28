@@ -38,21 +38,20 @@
 #students .row-actions {
   gap: 1.25rem;
 }
+/* "width" asks for the room, but the column still shrinks when the letters are wide, for example on Linux.
+   With "min-width" or "nowrap" the table became wider than the page there. */
 @media (min-width: 1200px) {
-  #quizzes .row-actions {
-    flex-wrap: nowrap;
+  #quizzes td:last-child {
+    width: 30rem;
   }
 }
 /* On a small laptop the actions take two lines: first the main links, then the rest. The rest moves closer. */
 @media (min-width: 1001px) and (max-width: 1199px) {
-  #quizzes .row-actions {
-    min-width: 15.5rem;
+  #quizzes td:last-child {
+    width: 17.5rem;
   }
   #quizzes .quiz-name {
-    min-width: 9rem;
-  }
-  #quizzes .percent {
-    min-width: 4rem;
+    min-width: 7rem;
   }
   #quizzes td:not(:first-child, :last-child) {
     padding-inline: 0.6rem;

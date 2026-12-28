@@ -347,7 +347,7 @@ The expected result is that no problems are found.
 | TC-A11Y-03 | Dashboard with every quiz status and the attempt history |
 | TC-A11Y-04 | Exam start screen, every question type and the submit dialog |
 | TC-A11Y-05 | Result |
-| TC-A11Y-06 | Teacher panel, and its menu on one line at 768, 900 and 1024 px |
+| TC-A11Y-06 | Teacher panel, its menu on one line at 768, 900 and 1024 px, and its table with wide letters as on Linux |
 | TC-A11Y-07 | Quiz editor and question bank |
 | TC-A11Y-08 | Quiz results |
 | TC-A11Y-09 | Students, with the reset dialog |
@@ -462,3 +462,4 @@ lines and functions they run (`tests/support/coverage.js`). The Run tests page s
 | DEF-55 | Leaving the exam in the same tab was not counted if the student refreshed after coming back | Questions from the review agents | The page remembers that the start screen was open | TC-EXAM-43 |
 | DEF-56 | Editing a quiz ended an open preview with an error | Questions from the review agents | The preview goes on | TC-TEACH-33 |
 | DEF-57 | Pasting "Correct answer: B" or a second line of the explanation put it into the question, where students could read it | Questions from the review agents | Everything after the answer belongs to the explanation | TC-UNIT-23 |
+| DEF-58 | With wider letters, as on Linux, the quiz table was wider than the page at 1024 and 1200 px | TC-A11Y-06 failed on GitHub, which tests on Linux | The columns shrink, and the buttons take another line | TC-A11Y-06 |

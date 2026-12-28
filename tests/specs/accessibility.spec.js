@@ -103,6 +103,14 @@ test.describe('Accessibility', () => {
       expect(lines, `${width} pixels`).toEqual(names.map((name) => `${name}: 1 line`));
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     }
+
+    // Linux has wider letters than Windows. The table must fit with them too.
+    await page.addStyleTag({ content: '* { font-family: Verdana, "DejaVu Sans", sans-serif !important; }' });
+    for (const width of [1001, 1024, 1200, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(pageWidth, `wide letters, ${width} pixels`).toBeLessThanOrEqual(width);
+    }
   });
 
   test('TC-A11Y-07 quiz editor with every question type and the question bank', async ({
