@@ -880,5 +880,9 @@ It does not replace real users, so the next step would be to let students try it
 - "ExperimentalWarning: SQLite" in the terminal is not an error. Node.js says that its built-in database is new.
 - "http://localhost:3100 is already used": another test run is still open. Close it and start again.
 - "Executable doesn't exist": the browsers are missing. Run `npx playwright install chromium firefox webkit`.
+- A Firefox test fails with "Browser.removeBrowserContext" and "_maybeDontRestoreTabs": this is an error inside
+  Firefox while it closes its window, after all steps of the test have passed. It is rare. Run that test again.
+- Several tests fail with "Test timeout": the computer is short of memory. Close other programs, such as Chrome with
+  many tabs, and run them again. Keep the lid open: a sleeping computer also stops the tests.
 - The report page says "No full test run yet": run `npm test`. A run of only some tests does not count.
 - The demo does not start: show `npm run report` instead. It opens the report of your last run.
