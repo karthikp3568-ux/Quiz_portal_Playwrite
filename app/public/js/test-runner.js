@@ -83,7 +83,9 @@ function typeCard(type) {
     card.append(el('p', { className: 'hint', text: 'Not automated: a person does this.' }));
     return card;
   }
-  const button = el('button', { className: 'primary', type: 'button', 'aria-label': `Run ${type.name}` }, [
+  // Smoke testing is the one to start with: it is short, and tests every main part.
+  const className = type.id === 'smoke' ? 'primary' : '';
+  const button = el('button', { className, type: 'button', 'aria-label': `Run ${type.name}` }, [
     icon('forward'),
     'Run',
   ]);

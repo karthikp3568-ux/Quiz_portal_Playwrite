@@ -114,7 +114,9 @@ app.put('/api/me/password', async (req, res) => {
 
 // ---------- quizzes and exams: students, and teachers taking a preview ----------
 
-const secondsLeft = (attempt) => Math.max(0, Math.ceil((attempt.deadline - Date.now()) / 1000));
+// The time a student sees. It ends about a second before the deadline, so an answer given at the last
+// moment still arrives in time.
+const secondsLeft = (attempt) => Math.max(0, Math.floor((attempt.deadline - Date.now() - 500) / 1000));
 const extraFor = (userId, quiz) => db.extraAttempts.count(userId, quiz.id);
 
 // One user's attempts at one quiz, oldest first. A teacher's attempts are previews: only an open
@@ -152,6 +154,7 @@ function quizCard(quiz, user, attempts) {
     maxAttempts,
     attemptsUsed,
     bestPercent: best?.percent ?? null,
+    passed: best?.passed ?? false,
     status,
     canStart: status === 'not-started' && now === 'open',
     canRetake: status === 'completed' && now === 'open' && attemptsUsed < maxAttempts,
@@ -159,7 +162,10 @@ function quizCard(quiz, user, attempts) {
     opensAt: quiz.opensAt,
     closesAt: quiz.closesAt,
     availability: now,
+    // Seconds and not a time, because the clock of the student's computer may be wrong.
+    opensInSeconds: now === 'upcoming' ? Math.ceil((quiz.opensAt - Date.now()) / 1000) : null,
     remainingSeconds: open ? secondsLeft(open) : null,
+    deadline: open?.deadline ?? null, // it changes when the teacher gives more time
     preview,
   };
 }
@@ -233,6 +239,7 @@ app.post('/api/quizzes/:quizId/start', (req, res) => {
     title: attempt.paper.title,
     preview: attempt.preview,
     remainingSeconds: secondsLeft(attempt),
+    deadline: attempt.deadline,
     answers: attempt.answers,
     marked: attempt.marked,
     questions: attempt.paper.questions.map(publicQuestion),
@@ -305,9 +312,9 @@ app.post('/api/attempts/:attemptId/left', canChange, (req, res) => {
   res.json({ timesLeft: db.attempts.addTimeLeft(req.attempt.id) });
 });
 
-// Whether time ran out is decided by closeExpired, never by the student's browser.
+// Whether time ran out is decided here and in closeExpired, never by the student's browser.
 app.post('/api/attempts/:attemptId/submit', canChange, (req, res) => {
-  db.attempts.submit(req.attempt.id);
+  db.attempts.submit(req.attempt.id, secondsLeft(req.attempt) === 0);
   res.status(204).end();
 });
 
@@ -321,14 +328,25 @@ function attemptsLeft(attempt, quiz) {
   return running + maxAttempts - attemptsUsed;
 }
 
-// Correct answers stay hidden while the student can still take the quiz again, and until the
-// quiz closes, so nobody passes them on to students who are still writing.
+// When everyone has finished: at the closing time, or later if the teacher moved that forward or gave
+// more time during an exam.
+const lastEnd = (quiz) =>
+  Math.max(
+    quiz.closesAt,
+    ...db.attempts
+      .ofQuiz(quiz.id)
+      .filter(isOpen)
+      .map((a) => a.deadline)
+  );
+
+// Correct answers stay hidden while the student can still take the quiz again, and until everyone
+// has finished, so nobody passes them on to students who are still writing.
 function answerAccess(attempt, user) {
   const quiz = db.quizzes.byId(attempt.quizId);
   const left = attempt.preview ? 0 : attemptsLeft(attempt, quiz);
-  const closesLater = quiz?.closesAt != null && availability(quiz) !== 'closed';
-  const answersShown = user.role === 'teacher' || (left === 0 && !closesLater);
-  return { left, answersShown, answersFrom: !answersShown && left === 0 ? quiz.closesAt : null };
+  const othersWrite = quiz?.closesAt != null && lastEnd(quiz) > Date.now();
+  const answersShown = user.role === 'teacher' || (left === 0 && !othersWrite);
+  return { left, answersShown, answersFrom: !answersShown && left === 0 ? lastEnd(quiz) : null };
 }
 
 function isSubmitted(req, res, next) {
@@ -416,7 +434,6 @@ const PAGE_ROLES = {
   '/quiz-results.html': ['teacher'],
   '/students.html': ['teacher'],
   '/test-runner.html': ['teacher'],
-  '/why-playwright.html': ['teacher'],
 };
 const HOME_PAGES = ['/dashboard.html', '/teacher.html'];
 

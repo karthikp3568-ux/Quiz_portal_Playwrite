@@ -11,7 +11,7 @@ import {
   withIcon,
 } from './common.js';
 import { cover } from './cover.js';
-import { examUrl, hasPassed, nextQuiz } from './student.js';
+import { examUrl, nextQuiz } from './student.js';
 
 const CONFETTI_PIECES = 60;
 
@@ -108,7 +108,7 @@ function mapLink(item, index) {
 function showReview(result) {
   if (!result.answersShown) {
     $('answers-hidden').textContent = result.answersFrom
-      ? `Correct answers appear on ${formatDate(result.answersFrom)}, when the quiz closes.`
+      ? `Correct answers appear on ${formatDate(result.answersFrom)}, when everyone has finished.`
       : `Correct answers appear after your last attempt. Attempts left: ${result.attemptsLeft}.`;
     $('answers-hidden').hidden = false;
   }
@@ -153,7 +153,7 @@ async function showStep(result) {
   const { ok, data: quizzes } = await api('GET', '/api/quizzes');
   if (!ok) return;
   const thisQuiz = quizzes.find((quiz) => quiz.attemptId === attemptId);
-  const tryAgain = thisQuiz?.canRetake && !hasPassed(thisQuiz);
+  const tryAgain = thisQuiz?.canRetake && !thisQuiz.passed;
   const quiz = tryAgain ? thisQuiz : nextQuiz(quizzes);
   if (!quiz) return;
 
@@ -171,6 +171,7 @@ async function showStep(result) {
   $('step-link').textContent = running ? 'Resume exam' : 'Get ready';
   $('step-link').href = examUrl(quiz);
   $('step').hidden = false;
+  $('practice').classList.remove('primary'); // the yellow button is now the one above
 }
 
 // A teacher sees whose answers these are, and goes back to the results of the quiz.

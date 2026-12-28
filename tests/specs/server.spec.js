@@ -55,6 +55,8 @@ test('TC-SRV-02 production has secure cookies, its own teacher and no demo accou
     const login = await client.post('/api/login', { data: teacher });
     expect((await login.json()).role).toBe('teacher');
     const cookie = login.headers()['set-cookie'];
+    // The "Run tests" page starts programs, so it does not exist on a live server.
+    expect((await client.get('/api/test-runs/types')).status()).toBe(404);
     for (const flag of ['Secure', 'HttpOnly', 'SameSite=Lax']) expect(cookie).toContain(flag);
   } finally {
     await client.dispose();

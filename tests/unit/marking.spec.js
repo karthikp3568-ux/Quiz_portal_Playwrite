@@ -180,6 +180,14 @@ test.describe('Quiz rules', () => {
     expect(quiz.parseQuiz(validQuiz({ questions: [unfinished] })).quiz.published).toBe(false);
   });
 
+  test('TC-UNIT-19 one passed exam is enough, also when a later one has a higher pass mark', () => {
+    const first = { ...attemptWith(3, 5, 60), id: 'first', submittedAt: 1 };
+    const later = { ...attemptWith(4, 5, 90), id: 'later', submittedAt: 2 };
+    expect(quiz.bestResult([first, later])).toMatchObject({ attemptId: 'later', percent: 80, passed: true });
+    expect(quiz.bestResult([later])).toMatchObject({ percent: 80, passed: false });
+    expect(quiz.bestResult([])).toBeNull();
+  });
+
   test('TC-UNIT-14 shuffling moves the options but keeps the right answer', () => {
     const original = {
       title: 'T',

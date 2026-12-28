@@ -304,12 +304,15 @@ const checkPractice = (question, answer) => ({
   explanation: question.explanation || null,
 });
 
-// The best of a student's submitted exams with its grade, or null.
+// The best of a student's submitted exams with its grade, or null. One passed exam is enough to pass,
+// also if the pass mark was raised later and a better exam failed because of that.
 function bestResult(attempts) {
   const results = attempts
     .filter((attempt) => !isOpen(attempt))
     .map((attempt) => ({ attemptId: attempt.id, ...grade(attempt) }));
-  return results.toSorted((a, b) => b.percent - a.percent || b.passed - a.passed)[0] ?? null;
+  if (results.length === 0) return null;
+  const [best] = results.toSorted((a, b) => b.percent - a.percent || b.passed - a.passed);
+  return { ...best, passed: results.some((result) => result.passed) };
 }
 
 // Where one student stands with one quiz. "extra" is the number of extra tries from a teacher.

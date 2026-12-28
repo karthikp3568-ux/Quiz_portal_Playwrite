@@ -1,5 +1,5 @@
-const { test, expect } = require('../support/fixtures');
-const { testingQuiz, mixedQuiz, correctOption } = require('../support/test-data');
+const { test, expect, loginByApi } = require('../support/fixtures');
+const { testingQuiz, mixedQuiz, correctOption, wrongOption } = require('../support/test-data');
 const { expireAttempt } = require('../support/expire-attempt');
 const { ExamPage } = require('../pages/exam.page');
 
@@ -23,13 +23,18 @@ test.describe('Taking an exam', () => {
     }
   );
 
-  test('TC-EXAM-02 Previous is off on the first question and Next on the last', async ({ examPage }) => {
+  test('TC-EXAM-02 Previous is off on the first question, and Next becomes Submit exam on the last', async ({
+    examPage,
+  }) => {
     await expect(examPage.previousButton).toBeDisabled();
     await expect(examPage.nextButton).toBeEnabled();
+    await expect(examPage.submitHereButton).toBeHidden();
 
     await examPage.paletteButton(testingQuiz.questions.length).click();
     await expect(examPage.previousButton).toBeEnabled();
-    await expect(examPage.nextButton).toBeDisabled();
+    await expect(examPage.nextButton).toBeHidden();
+    await examPage.submitHereButton.click();
+    await expect(examPage.dialog).toBeVisible();
   });
 
   test('TC-EXAM-03 an answer is kept when moving between questions', async ({ examPage }) => {
@@ -309,6 +314,9 @@ test.describe('Start screen and safe saving', () => {
 
     await expect(page.getByRole('heading', { name: 'Your exam is running' })).toBeVisible();
     await expect(examPage.startButton).toHaveText(/^Resume, 0[45]:\d\d left$/);
+    // The time goes on while the student looks at it.
+    const first = await examPage.startButton.innerText();
+    await expect(examPage.startButton).not.toHaveText(first);
   });
 
   test('TC-EXAM-23 moving the computer clock does not change the time left', async ({
@@ -503,6 +511,220 @@ test.describe('Start screen and safe saving', () => {
     await examPage.backToExamButton.click();
     await expect(examPage.leftNote).toContainText('2 times.');
   });
+
+  test('TC-EXAM-35 a refresh does not lose an answer that could not be saved yet', async ({
+    signedIn,
+    examPage,
+    resultPage,
+    page,
+  }) => {
+    await examPage.open(testingQuiz.id);
+    await page.route('**/answers', (route) => route.abort());
+    await examPage.option(correctOption(first)).click();
+    await expect(examPage.error).toContainText('Not saved yet: question 1.');
+
+    await page.unroute('**/answers');
+    await examPage.refresh();
+    await expect(examPage.option(correctOption(first))).toBeChecked();
+    await expect(examPage.saveStatus).toHaveText('All changes saved');
+    await examPage.submit();
+    await expect(resultPage.score).toHaveText('1 / 5');
+  });
+
+  test('TC-EXAM-36 an old unsaved answer never replaces a newer one from another computer', async ({
+    signedIn,
+    examPage,
+    newClient,
+    page,
+  }) => {
+    const attemptId = await examPage.open(testingQuiz.id);
+    await page.route('**/answers', (route) => route.abort());
+    await examPage.option(wrongOption(first)).click();
+    await expect(examPage.error).toContainText('Not saved yet: question 1.');
+
+    // The student goes on at another computer, and later comes back to this one.
+    const other = await newClient((client) => loginByApi(client, signedIn));
+    const data = { questionId: first.id, answer: first.answer };
+    expect((await other.put(`/api/attempts/${attemptId}/answers`, { data })).status()).toBe(204);
+    await loginByApi(page.request, signedIn);
+    await page.unroute('**/answers');
+    await examPage.refresh();
+    await expect(examPage.option(correctOption(first))).toBeChecked();
+  });
+
+  // The student waits on the start page. The quiz opens at 00:00, or earlier if the teacher changes the time.
+  const openings = [
+    { id: 'TC-EXAM-37', name: 'at 00:00', opensIn: 20_000, wait: 21_000, shown: /^Opens in 00:[12]\d\./ },
+    {
+      id: 'TC-EXAM-38',
+      name: 'when the teacher opens it early',
+      opensIn: 600_000,
+      wait: 31_000,
+      shown: /^Opens in (10:00|09:\d\d)\./,
+    },
+  ];
+  for (const { id, name, opensIn, wait, shown } of openings) {
+    test(`${id} the Start button appears on the waiting start page ${name}`, async ({
+      signedIn,
+      examPage,
+      createQuiz,
+      teacherClient,
+      page,
+    }) => {
+      const quiz = await createQuiz({ opensAt: Date.now() + opensIn });
+      await page.clock.install();
+      await page.goto(`/exam.html?quiz=${quiz.id}`);
+      await expect(examPage.timer).toHaveText(shown);
+      await expect(examPage.startButton).toBeHidden();
+
+      // The server has its own clock, so the teacher opens the quiz there.
+      const url = `/api/teacher/quizzes/${quiz.id}`;
+      const now = await (await teacherClient.get(url)).json();
+      expect((await teacherClient.put(url, { data: { ...now, opensAt: null } })).status()).toBe(200);
+      await page.clock.fastForward(wait);
+      await expect(examPage.startButton).toBeFocused();
+      await examPage.start();
+      await expect(examPage.progress).toHaveText('Question 1 of 2');
+    });
+  }
+
+  test('TC-EXAM-39 with only the keyboard: Enter starts, a letter chooses, Enter goes on', async ({
+    signedIn,
+    examPage,
+    page,
+  }) => {
+    await page.goto(`/exam.html?quiz=${testingQuiz.id}`);
+    await examPage.startButton.press('Enter');
+    await expect(examPage.question(first.text)).toBeFocused();
+    await page.keyboard.press('b');
+    await expect(examPage.option(first.options[1])).toBeChecked();
+    await page.keyboard.press('Enter');
+    await expect(examPage.progress).toHaveText('Question 2 of 5');
+  });
+
+  test('TC-EXAM-40 on a slow connection a refresh keeps the newest of two quick choices', async ({
+    signedIn,
+    examPage,
+    page,
+  }) => {
+    await examPage.open(testingQuiz.id);
+    // The first choice reaches the server, but the page never gets the reply. The second one waits for it.
+    let arrived;
+    const firstArrived = new Promise((resolve) => {
+      arrived = resolve;
+    });
+    let slow = true;
+    await page.route('**/answers', async (route) => {
+      if (!slow) return route.continue();
+      await route.fetch();
+      arrived();
+    });
+    await examPage.option(first.options[0]).click();
+    await firstArrived;
+    await examPage.option(first.options[1]).click();
+
+    slow = false;
+    await examPage.refresh();
+    await expect(examPage.option(first.options[1])).toBeChecked();
+    await expect(examPage.saveStatus).toHaveText('All changes saved');
+  });
+
+  test('TC-EXAM-41 the start page says so when the quiz is unpublished while a student waits', async ({
+    signedIn,
+    examPage,
+    createQuiz,
+    teacherClient,
+    page,
+  }) => {
+    const quiz = await createQuiz({ opensAt: Date.now() + 10 * 60_000 });
+    await page.clock.install();
+    await page.goto(`/exam.html?quiz=${quiz.id}`);
+    await expect(examPage.timer).toBeVisible();
+
+    await teacherClient.put(`/api/teacher/quizzes/${quiz.id}/published`, { data: { published: false } });
+    await page.clock.fastForward('00:31');
+    await expect(examPage.error).toHaveText('This quiz is not available any more. Ask your teacher.');
+    await expect(examPage.timer).toBeHidden();
+  });
+
+  test('TC-EXAM-42 when the time runs out on the start page, the result opens and not another try', async ({
+    signedIn,
+    examPage,
+    createQuiz,
+    page,
+  }) => {
+    const quiz = await createQuiz({ maxAttempts: 2 });
+    const attemptId = await examPage.open(quiz.id);
+    await page.clock.install();
+    await page.goto(`/exam.html?quiz=${quiz.id}`);
+    await expect(examPage.startButton).toHaveText(/^Resume/);
+
+    expireAttempt(attemptId);
+    await page.clock.fastForward('00:31');
+    await expect(page).toHaveURL(new RegExp(`/result\\.html\\?attempt=${attemptId}`));
+  });
+
+  test('TC-EXAM-43 leaving in the same tab is counted, also when the student refreshes after coming back', async ({
+    signedIn,
+    examPage,
+    page,
+  }) => {
+    await examPage.open(testingQuiz.id);
+    await page.goto('/dashboard.html');
+    await page.goBack();
+    await expect(examPage.startButton).toHaveText(/^Resume/);
+    await page.reload();
+    await examPage.start();
+    await expect(examPage.leftNote).toHaveText('You left the exam page 1 time. Your teacher can see this.');
+  });
+
+  test('TC-EXAM-44 the clock follows when the teacher gives 5 more minutes', async ({
+    signedIn,
+    examPage,
+    createQuiz,
+    teacherClient,
+    page,
+  }) => {
+    const quiz = await createQuiz();
+    await page.clock.install();
+    await examPage.open(quiz.id);
+    await expect(examPage.timer).toHaveText(/^(10:00|09:\d\d)$/);
+
+    await teacherClient.post(`/api/teacher/quizzes/${quiz.id}/extra-time`);
+    await page.clock.fastForward('00:10'); // the page asks every 10 seconds
+    await expect(examPage.note).toHaveText('Your teacher gave you 5 more minutes.');
+    await expect(examPage.timer).toHaveText(/^14:\d\d$/);
+  });
+
+  // The page has not heard of the extra time when it reaches 00:00, so it asks once more before it submits.
+  for (const { id, name, offline } of [
+    { id: 'TC-EXAM-45', name: 'in the last seconds', offline: false },
+    { id: 'TC-EXAM-46', name: 'while the student has no connection', offline: true },
+  ]) {
+    test(`${id} the exam goes on when the teacher gives more time ${name}`, async ({
+      signedIn,
+      examPage,
+      createQuiz,
+      teacherClient,
+      page,
+    }) => {
+      const quiz = await createQuiz();
+      await page.clock.install();
+      await examPage.open(quiz.id);
+      await page.context().setOffline(offline);
+      await teacherClient.post(`/api/teacher/quizzes/${quiz.id}/extra-time`);
+      await page.clock.fastForward('10:00');
+      if (offline) {
+        await expect(examPage.error).toContainText('Time is up.');
+        await page.context().setOffline(false);
+        await page.clock.fastForward('00:05'); // the page tries again every 5 seconds
+      }
+      await expect(examPage.note).toHaveText('Your teacher gave you 5 more minutes.');
+      await expect(examPage.timer).toHaveText(/^14:\d\d$/);
+      await expect(examPage.error).toBeHidden();
+      await examPage.choose('2');
+    });
+  }
 
   test('TC-EXAM-34 a browser without full screen, such as Safari on an iPhone, can still take the exam', async ({
     signedIn,

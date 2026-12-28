@@ -9,7 +9,12 @@ class ExamPage {
     this.nextButton = page.getByRole('button', { name: 'Next' });
     this.clearButton = page.getByRole('button', { name: 'Clear answer' });
     this.reviewButton = page.getByRole('button', { name: 'Mark for review' });
-    this.submitButton = page.getByRole('button', { name: 'Submit exam' });
+    // The exam can be submitted beside the questions at any time, and on the last question in place of Next.
+    const submit = { name: 'Submit exam' };
+    this.submitButton = page.getByRole('complementary').getByRole('button', submit);
+    this.submitHereButton = page
+      .getByRole('region', { name: 'Current question' })
+      .getByRole('button', submit);
     this.saveStatus = page.getByRole('status');
     this.error = page.getByRole('alert');
     this.dialog = page.getByRole('dialog', { name: 'Submit exam?' });

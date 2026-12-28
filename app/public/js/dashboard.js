@@ -13,7 +13,7 @@ import {
   withIcon,
 } from './common.js';
 import { cover } from './cover.js';
-import { examUrl, hasPassed, nextQuiz, shortTime } from './student.js';
+import { examUrl, nextQuiz, shortTime, upcomingQuiz } from './student.js';
 
 const ORDER = ['in-progress', 'not-started', 'completed'];
 const START_TEXT = { 'in-progress': 'Resume exam', 'not-started': 'Start exam', completed: 'Retake exam' };
@@ -27,7 +27,7 @@ const resultUrl = (attemptId) => `/result.html?attempt=${encodeURIComponent(atte
 function stateOf(quiz) {
   if (quiz.status === 'in-progress') return ['running', 'clock', 'In progress'];
   if (quiz.status === 'not-started') return ['new', 'todo', 'Not started'];
-  return hasPassed(quiz) ? ['passed', 'check', 'Passed'] : ['failed', 'cross', 'Not passed'];
+  return quiz.passed ? ['passed', 'check', 'Passed'] : ['failed', 'cross', 'Not passed'];
 }
 
 const facts = (quiz) =>
@@ -49,7 +49,7 @@ function whenText(quiz) {
 // ---------- overview ----------
 
 function showNext() {
-  const quiz = nextQuiz(quizzes);
+  const quiz = nextQuiz(quizzes) ?? upcomingQuiz(quizzes);
   if (!quiz) {
     const done = quizzes.length > 0;
     $('next').replaceChildren(
@@ -66,6 +66,7 @@ function showNext() {
     return;
   }
   const running = quiz.status === 'in-progress';
+  const upcoming = !running && quiz.availability === 'upcoming';
   const lead = { 'in-progress': 'Still running', 'not-started': 'Up next', completed: 'Worth another try' };
   const action = el('a', {
     className: 'button primary',
@@ -75,7 +76,7 @@ function showNext() {
   $('next').replaceChildren(
     el('div', { className: 'next-cover' }, [cover(quiz.title, 8, 6)]),
     el('div', { className: 'next-text' }, [
-      el('p', { className: 'lead', text: lead[quiz.status] }),
+      el('p', { className: 'lead', text: upcoming ? whenText(quiz) : lead[quiz.status] }),
       el('h2', { id: 'next-title', text: quiz.title }),
       el('p', { text: running ? `The timer keeps going: ${whenText(quiz)}.` : quiz.description }),
       facts(quiz),
@@ -85,7 +86,7 @@ function showNext() {
 }
 
 function showProgress() {
-  const passed = quizzes.filter(hasPassed).length;
+  const passed = quizzes.filter((quiz) => quiz.passed).length;
   const finished = quizzes.filter((quiz) => quiz.bestPercent !== null);
   $('progress').textContent = `${passed} of ${quizzes.length} passed`;
   $('board').replaceChildren(

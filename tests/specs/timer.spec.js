@@ -1,6 +1,6 @@
 const { test, expect } = require('../support/fixtures');
 const { testingQuiz, correctOption } = require('../support/test-data');
-const { expireAttempt } = require('../support/expire-attempt');
+const { expireAttempt, setDeadline } = require('../support/expire-attempt');
 
 const TIME_IS_UP = 'Time is up. The exam was submitted automatically.';
 
@@ -48,6 +48,69 @@ test.describe('Exam timer', () => {
       await expect(resultPage.score).toHaveText('3 / 5');
     }
   );
+
+  test('TC-TIME-06 without a connection at 00:00 the page says so calmly, and opens the result later', async ({
+    examPage,
+    resultPage,
+    page,
+  }) => {
+    await examPage.choose(correctOption(testingQuiz.questions[0]));
+    await page.context().setOffline(true);
+    expireAttempt(attemptId);
+    await page.clock.fastForward('05:00');
+    await expect(examPage.error).toContainText('Time is up. Your saved answers are handed in for you');
+    await expect(examPage.options.first()).toBeDisabled();
+
+    await page.context().setOffline(false);
+    await page.clock.fastForward('00:05'); // the page tries again every 5 seconds
+    await expect(resultPage.notice).toHaveText(TIME_IS_UP);
+    await expect(resultPage.score).toHaveText('1 / 5');
+  });
+
+  test('TC-TIME-07 a student who is signed out at 00:00 gets the result after signing in', async ({
+    student,
+    examPage,
+    loginPage,
+    resultPage,
+    page,
+  }) => {
+    await examPage.choose(correctOption(testingQuiz.questions[0]));
+    await page.context().clearCookies();
+    expireAttempt(attemptId);
+    await page.clock.fastForward('05:00');
+
+    await loginPage.signIn(student.email, student.password);
+    await expect(resultPage.notice).toHaveText(TIME_IS_UP);
+    await expect(resultPage.score).toHaveText('1 / 5');
+  });
+});
+
+test('TC-TIME-05 an answer typed in the last second still counts', async ({
+  signedIn,
+  createQuiz,
+  examPage,
+  resultPage,
+  page,
+}) => {
+  const question = { type: 'text', text: 'What is H2O?', answer: ['water'], explanation: '' };
+  const quiz = await createQuiz({ questions: [question] });
+  const attemptId = await examPage.open(quiz.id);
+  // The last second is short, so the page itself types as soon as it shows 00:01.
+  await page.evaluate(() => {
+    const timer = setInterval(() => {
+      if (document.querySelector('#timer').textContent !== '00:01') return;
+      clearInterval(timer);
+      const field = document.querySelector('#options input');
+      field.value = 'water';
+      field.dispatchEvent(new Event('input'));
+    }, 20);
+  });
+  setDeadline(attemptId, Date.now() + 5000);
+  // The page asks for the real time left when the student looks at it again.
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+
+  await expect(resultPage.notice).toHaveText(TIME_IS_UP, { timeout: 15_000 });
+  await expect(resultPage.score).toHaveText('1 / 1');
 });
 
 test('TC-TIME-04 an exam left open in a closed browser is submitted by the server', async ({

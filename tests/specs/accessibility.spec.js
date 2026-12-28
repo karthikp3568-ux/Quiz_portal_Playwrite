@@ -87,6 +87,22 @@ test.describe('Accessibility', () => {
     await teacherPage.open();
     await expect(teacherPage.row(draft.title)).toBeVisible();
     await expectAccessible(page);
+
+    // On a tablet too, every name in the menu stays on one line and nothing is wider than the screen.
+    const menu = page.getByRole('navigation', { name: 'Teacher pages' });
+    for (const width of [768, 900, 1024]) {
+      await page.setViewportSize({ width, height: 900 });
+      const lines = await menu.getByRole('link').evaluateAll((links) =>
+        links.map((link) => {
+          const text = document.createRange();
+          text.selectNodeContents(link);
+          return `${link.textContent}: ${text.getClientRects().length} line`;
+        })
+      );
+      const names = ['Quizzes', 'Students', 'Run tests'];
+      expect(lines, `${width} pixels`).toEqual(names.map((name) => `${name}: 1 line`));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
   });
 
   test('TC-A11Y-07 quiz editor with every question type and the question bank', async ({
@@ -136,13 +152,6 @@ test.describe('Accessibility', () => {
     await loginAsTeacher(page.request);
     await page.goto('/test-runner.html');
     await expect(page.getByRole('button', { name: 'Run Smoke testing' })).toBeVisible({ timeout: 30_000 });
-    await expectAccessible(page);
-  });
-
-  test('TC-A11Y-15 why playwright page', async ({ page }) => {
-    await loginAsTeacher(page.request);
-    await page.goto('/why-playwright.html');
-    await expect(page.getByRole('table')).toBeVisible();
     await expectAccessible(page);
   });
 

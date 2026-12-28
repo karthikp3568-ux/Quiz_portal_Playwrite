@@ -230,7 +230,7 @@ const TYPES = [
     box: 'White-box',
     when: 'Together with unit tests, to find code that no test runs yet.',
     example:
-      'Coverage shows that no unit test runs the code that marks an exam again: the API tests check it instead.',
+      'Coverage shows that no unit test runs the question analysis, analyse(): the API test TC-API-68 checks it instead.',
     playwright:
       'The unit tests, with V8 code coverage switched on through node:inspector (tests/support/coverage.js).',
     projects: ['unit'],

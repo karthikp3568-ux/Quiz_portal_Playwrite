@@ -16,7 +16,6 @@
         <a href="/teacher.html" aria-current="page">Quizzes</a>
         <a href="/students.html">Students</a>
         <a href="/test-runner.html">Run tests</a>
-        <a href="/why-playwright.html">Why Playwright</a>
       </nav>
       <div class="topbar-actions">
         <a id="user" class="user" href="/account.html" title="Your account"></a>
@@ -41,6 +40,12 @@
         >
       </div>
       <p id="notice" class="notice" role="status" hidden></p>
+      <p id="share" class="notice share" hidden>
+        Students can see this quiz now. Send them the link:
+        <button id="share-copy" type="button">
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#link" /></svg> Copy link for students
+        </button>
+      </p>
       <p id="error" class="error" role="alert"></p>
       <div id="loading" class="loading" aria-hidden="true"></div>
       <section id="attention-section" aria-labelledby="attention-title" hidden>

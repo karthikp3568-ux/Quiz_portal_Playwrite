@@ -8,6 +8,9 @@ const path = require('node:path');
 const { spawnPortal } = require('../tests/support/spawn-portal');
 const { newStudent, testingQuiz } = require('../tests/support/test-data');
 
+const LIMIT_MS = 1000; // 95% of the requests during an exam must be faster
+const EXAM_STEPS = ['start', 'answer', 'submit', 'result']; // signing in is slow on purpose (scrypt)
+
 const students = Number(process.argv[2] ?? 50);
 const times = {}; // step -> milliseconds of every request
 let errors = 0;
@@ -82,7 +85,9 @@ async function main() {
       )
     );
     for (const { reason } of failed.slice(0, 5)) console.error(reason.message);
-    if (failed.length > 0) process.exitCode = 1;
+    const slow = EXAM_STEPS.filter((step) => times[step] && percentile(times[step], 95) > LIMIT_MS);
+    if (slow.length > 0) console.error(`Too slow, more than ${LIMIT_MS} ms: ${slow.join(', ')}`);
+    if (failed.length > 0 || slow.length > 0) process.exitCode = 1;
   } finally {
     await portal.stop();
     fs.rmSync(folder, { recursive: true, force: true });

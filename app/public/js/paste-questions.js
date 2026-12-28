@@ -1,8 +1,9 @@
 // Turns pasted text into questions. An empty line ends a question. Each line is one of:
 //   A) an option        (also "A." or "a)")
-//   Answer: B           (or "A, C" for more than one, or the words themselves without options)
+//   Answer: B           (or "A, C" for more than one, or the words of the answer)
 //   Why: the explanation
 //   anything else is the question text; a number in front ("3.") is left out
+// After the answer comes only its explanation. In the question it would give the answer away.
 
 export const EXAMPLE = `1. What is the capital of France?
 A) Rome
@@ -20,33 +21,59 @@ Answer: B, C
 3. What is the chemical formula H2O called?
 Answer: water; dihydrogen monoxide`;
 
+// Finds the option that "B", "B)", "B) Paris" or "Paris" means. Returns -1 if that is not clear.
+function findOption(part, options) {
+  const withWords = (words) => options.findIndex((option) => option.toLowerCase() === words.toLowerCase());
+  const [, letter, words] = /^\(?([A-F])(?:[).]+\s*(.*)|$)/i.exec(part) ?? [];
+  const index = letter ? 'ABCDEF'.indexOf(letter.toUpperCase()) : -1;
+  if (index !== -1 && index < options.length && (!words || withWords(words) === index)) return index;
+  return withWords(part);
+}
+
+// "A, C" becomes [0, 2]. If any part is unclear nothing is marked, and the editor asks for the answer:
+// a wrong answer key is worse than a missing one.
+function correctOptions(answer, options) {
+  const whole = findOption(answer, options); // an option such as "Rome, Italy" has a comma of its own
+  if (whole !== -1) return [whole];
+  const parts = answer.split(/[,;&]|\band\b/i).map((part) => part.trim());
+  const found = parts.filter(Boolean).map((part) => findOption(part, options));
+  return found.includes(-1) ? [] : [...new Set(found)];
+}
+
 function parseQuestion(block) {
   const text = [];
   const options = [];
   let answer = '';
-  let explanation = '';
-  for (const line of block.split('\n').map((part) => part.trim())) {
+  let explanation; // text from here on is the explanation
+  const lines = block.split('\n').map((line) => line.trim());
+  for (const line of lines.filter(Boolean)) {
     const option = /^[A-F][).]\s*(.+)$/i.exec(line);
-    const label = /^(answer|why)\s*:\s*(.*)$/i.exec(line);
-    if (label?.[1].toLowerCase() === 'answer') answer = label[2];
-    else if (label) explanation = label[2];
-    else if (option) options.push(option[1]);
+    const answerLine = /^(?:(?:correct )?answer|ans)\s*:\s*(.*)$/i.exec(line);
+    const why = /^(?:why|explanation)\s*:\s*(.*)$/i.exec(line);
+    if (answerLine) {
+      answer = answerLine[1];
+      explanation ??= '';
+    } else if (why || explanation !== undefined)
+      explanation = `${explanation ?? ''} ${why?.[1] ?? line}`.trim();
+    // Options come after the question, so a question may start with "E. coli".
+    else if (option && text.length > 0) options.push(option[1]);
     else text.push(line);
   }
-  const question = { text: text.join(' ').replace(/^\d+[).]\s*/, ''), explanation };
+  const question = { text: text.join(' ').replace(/^\d+[).](?!\d)\s*/, ''), explanation: explanation ?? '' };
   if (options.length === 0) {
     const accepted = answer.split(';').map((part) => part.trim());
     return { ...question, type: 'text', answer: accepted.filter(Boolean) };
   }
-  // "A, C" becomes [0, 2]. Letters without an option are ignored.
-  const letters = answer.toUpperCase().match(/\b[A-F]\b/g) ?? [];
-  const correct = letters.map((letter) => letter.charCodeAt(0) - 65).filter((i) => i < options.length);
+  const correct = correctOptions(answer, options);
   return correct.length > 1
     ? { ...question, type: 'multiple', options, answer: correct }
     : { ...question, type: 'single', options, answer: correct[0] ?? null };
 }
 
+// An empty line in front of an option, "Answer:" or "Why:" is still inside the question.
 export function parseQuestions(text) {
-  const blocks = text.replaceAll('\r', '').split(/\n\s*\n/);
+  const blocks = text
+    .replaceAll('\r', '')
+    .split(/\n\s*\n(?!\s*(?:[A-F]\)|(?:correct )?answer\s*:|ans\s*:|why\s*:|explanation\s*:))/i);
   return blocks.filter((block) => block.trim()).map((block) => parseQuestion(block.trim()));
 }

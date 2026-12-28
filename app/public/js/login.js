@@ -15,6 +15,7 @@ async function signIn(button, url, body) {
 $('poster').append(cover('Quiz Portal', 8, 10));
 setUpPasswordToggles();
 if (takeFromAddress('registered')) showNotice('Account created. Please sign in.');
+$('register-link').search = location.search; // "?next=" is the page to open after signing in
 
 $('login-form').addEventListener('submit', (event) => {
   event.preventDefault();

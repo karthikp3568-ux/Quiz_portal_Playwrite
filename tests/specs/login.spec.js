@@ -73,6 +73,21 @@ test.describe('Login', () => {
     await expect(examPage.startButton).toHaveText('Start now');
   });
 
+  test('TC-LOGIN-19 a new student who follows a shared link and registers first still gets to the exam', async ({
+    registerPage,
+    loginPage,
+    page,
+  }) => {
+    const student = newStudent();
+    await page.goto('/exam.html?quiz=testing-basics');
+    await page.getByRole('link', { name: 'Create an account' }).click();
+    await registerPage.register(student);
+    await expect(loginPage.notice).toHaveText('Account created. Please sign in.');
+
+    await loginPage.signIn(student.email, student.password);
+    await expect(page).toHaveURL('/exam.html?quiz=testing-basics');
+  });
+
   test('TC-LOGIN-09 /result.html keeps its address in "next" for after the login', async ({
     loginPage,
     page,

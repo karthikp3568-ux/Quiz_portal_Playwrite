@@ -22,6 +22,7 @@ const LOW_PASS_RATE = 50;
 
 let quizzes = [];
 let toDelete;
+let toShare;
 
 const editUrl = (quiz) => `/quiz-editor.html?quiz=${encodeURIComponent(quiz.id)}`;
 const resultsUrl = (quiz) => `/quiz-results.html?quiz=${encodeURIComponent(quiz.id)}`;
@@ -31,6 +32,10 @@ const quizUrl = (quiz) => `/api/teacher/quizzes/${encodeURIComponent(quiz.id)}`;
 
 // Returns [icon, text, link text, link], or null when the quiz is fine.
 function attentionFor(quiz) {
+  if (quiz.outdatedResults > 0) {
+    const text = `${count(quiz.outdatedResults, 'result')} used an older answer key.`;
+    return ['alert', text, 'Mark again', resultsUrl(quiz)];
+  }
   if (quiz.passRate !== null && quiz.passRate < LOW_PASS_RATE) {
     const text = `Only ${quiz.passRate}% passed. See which questions were hard.`;
     return ['alert', text, 'See results', resultsUrl(quiz)];
@@ -78,12 +83,20 @@ async function setPublished(quiz, button) {
     }
     showNotice(`"${quiz.title}" is ${quiz.published ? 'a draft again' : 'published'}.`);
     await showQuizzes(); // draws a new button
+    offerLink(quizzes.find(({ id }) => id === quiz.id));
     return true;
   });
 }
 
+// After publishing, the next step is to tell the students.
+function offerLink(quiz) {
+  toShare = quiz;
+  $('share').hidden = !quiz?.published || Boolean(quiz.closesAt && quiz.closesAt <= Date.now());
+}
+
 // The link opens the start screen of the exam. A student who is signed out signs in first.
 async function copyLink(quiz) {
+  $('share').hidden = true;
   const url = new URL(examUrl(quiz), location.href).href;
   try {
     await navigator.clipboard.writeText(url);
@@ -183,11 +196,16 @@ $('confirm-delete').addEventListener('click', () =>
     $('error').textContent = '';
     const { ok, data } = await api('DELETE', `/api/teacher/quizzes/${encodeURIComponent(toDelete.id)}`);
     $('confirm').close();
+    $('share').hidden = true;
     if (ok) showNotice(`"${toDelete.title}" was deleted.`);
     else $('error').textContent = data.error;
     await showQuizzes();
   })
 );
 
-if (takeFromAddress('saved')) showNotice('Quiz saved.');
+$('share-copy').addEventListener('click', () => copyLink(toShare));
+
+const savedId = takeFromAddress('saved');
+if (savedId) showNotice('Quiz saved.');
 await showQuizzes();
+if (savedId) offerLink(quizzes.find(({ id }) => id === savedId));

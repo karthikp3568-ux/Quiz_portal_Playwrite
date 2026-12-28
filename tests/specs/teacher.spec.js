@@ -432,7 +432,11 @@ test.describe('Teacher panel', () => {
     const saved = await (await teacherClient.get(`/api/teacher/quizzes/${quiz.id}`)).json();
     saved.questions[1].answer = 0;
     expect((await teacherClient.put(`/api/teacher/quizzes/${quiz.id}`, { data: saved })).status()).toBe(200);
-    await page.goto(`/quiz-results.html?quiz=${quiz.id}`);
+    await page.goto('/teacher.html');
+    // Other tests run at the same time, so look only at this quiz.
+    const warning = page.getByRole('listitem').filter({ hasText: quiz.title });
+    await expect(warning).toContainText('1 result used an older answer key.');
+    await page.getByRole('link', { name: `Mark again: ${quiz.title}` }).click();
     await expect(page.getByText('1 submitted result used an older answer key.')).toBeVisible();
     await page.getByRole('button', { name: 'Mark again' }).click();
 
@@ -508,6 +512,153 @@ test.describe('Teacher panel', () => {
     await editorPage.published.check();
     await editorPage.saveButton.click();
     await expect(teacherPage.row(quiz.title)).toContainText('Published');
+  });
+
+  test('TC-TEACH-27 a student who passed still counts as passed during another try', async ({
+    createQuiz,
+    newStudentClient,
+    page,
+  }) => {
+    const quiz = await createQuiz({ maxAttempts: 2 });
+    const client = await newStudentClient();
+    await takeQuiz(client, quiz, [1, 1]);
+    const again = await client.post(`/api/quizzes/${quiz.id}/start`, { data: { retake: true } });
+    expect(again.status()).toBe(200);
+    await page.goto(`/quiz-results.html?quiz=${quiz.id}`);
+
+    await expect(page.getByText('1 of 1 student passed (100%).')).toBeVisible();
+  });
+
+  test('TC-TEACH-28 pasted questions are checked first, then added to the quiz', async ({
+    editorPage,
+    page,
+  }) => {
+    await editorPage.open();
+    await page.getByRole('button', { name: 'Paste many at once' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Paste many questions at once' });
+    await dialog
+      .getByLabel('Your questions')
+      .fill(
+        'Capital of France?\nA) Rome\nB) Paris\nAnswer: Paris\n\nA pet?\nA) A dog\nB) A cat\nAnswer: a pet'
+      );
+    await expect(dialog.getByRole('status')).toHaveText('2 questions found, 1 to finish later');
+    await expect(dialog.getByRole('listitem').filter({ hasText: 'France' })).toContainText('Answer: Paris');
+    await expect(dialog.getByRole('listitem').filter({ hasText: 'A pet?' })).toContainText(
+      'Mark the correct option.'
+    );
+    await dialog.getByRole('button', { name: 'Add to quiz' }).click();
+
+    await expect(editorPage.questions).toHaveCount(2);
+    await expect(editorPage.question(1).getByLabel('Option 2 is correct')).toBeChecked();
+    await expect(editorPage.question(2).getByRole('radio', { checked: true })).toHaveCount(0);
+  });
+
+  test('TC-TEACH-29 the results page follows a running exam without a refresh', async ({
+    createQuiz,
+    newStudentClient,
+    page,
+  }) => {
+    const quiz = await createQuiz();
+    await takeQuiz(await newStudentClient(), quiz, [0, 0]);
+    const client = await newStudentClient();
+    const { attemptId } = await (await client.post(`/api/quizzes/${quiz.id}/start`, { data: {} })).json();
+    await page.clock.install();
+    await page.goto(`/quiz-results.html?quiz=${quiz.id}`);
+    const writing = page.getByRole('region', { name: 'Writing now: 1 student' });
+    await expect(writing).toContainText('0 of 2 answered, ends');
+
+    // The list is updated every 5 seconds, and the button the teacher is at keeps the focus.
+    const button = page.getByRole('button', { name: 'Allow another try: Test Student' }).first();
+    await button.focus();
+    const data = { questionId: quiz.questions[0].id, answer: 1 };
+    await client.put(`/api/attempts/${attemptId}/answers`, { data });
+    await page.clock.fastForward(5000);
+    await expect(writing).toContainText('1 of 2 answered, ends');
+    await expect(button).toBeFocused();
+
+    await client.post(`/api/attempts/${attemptId}/submit`);
+    await page.clock.fastForward(5000);
+    await page.getByRole('link', { name: '1 new result. Show' }).click();
+    await expect(page.getByTestId('submissions')).toHaveText('2');
+  });
+
+  test('TC-TEACH-31 a teacher gives everyone who is writing 5 more minutes', async ({
+    createQuiz,
+    newStudentClient,
+    page,
+  }) => {
+    const quiz = await createQuiz();
+    const client = await newStudentClient();
+    await client.post(`/api/quizzes/${quiz.id}/start`, { data: {} });
+    await page.goto(`/quiz-results.html?quiz=${quiz.id}`);
+    await page.getByRole('button', { name: 'Give everyone 5 more minutes' }).click();
+
+    await expect(page.locator('#notice')).toHaveText('1 student got 5 more minutes.');
+    const { remainingSeconds } = await (await client.get(`/api/quizzes/${quiz.id}`)).json();
+    expect(remainingSeconds).toBeGreaterThan(14 * 60);
+  });
+
+  test('TC-TEACH-32 after saving, the teacher gets the link for the students, but not for a draft', async ({
+    teacherPage,
+    editorPage,
+    createQuiz,
+    page,
+  }) => {
+    // The clipboard of the computer is not touched: the page gets one of its own.
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: async (text) => (window.copied = text) },
+      });
+    });
+    const shareButton = page.getByRole('button', { name: 'Copy link for students' });
+    const quiz = await createQuiz({ published: false });
+    await editorPage.open(quiz.id);
+    await editorPage.saveButton.click();
+    await expect(teacherPage.row(quiz.title)).toContainText('Draft');
+    await expect(shareButton).toBeHidden();
+
+    await editorPage.open(quiz.id);
+    await editorPage.published.check();
+    await editorPage.saveButton.click();
+    await shareButton.click();
+    await expect(teacherPage.notice).toContainText(`The link to "${quiz.title}" is copied.`);
+    expect(await page.evaluate(() => window.copied)).toContain(`/exam.html?quiz=${quiz.id}`);
+  });
+
+  test('TC-TEACH-33 a preview stays open when the quiz is edited in another tab', async ({
+    examPage,
+    createQuiz,
+    teacherClient,
+  }) => {
+    const quiz = await createQuiz();
+    await examPage.open(quiz.id);
+    const url = `/api/teacher/quizzes/${quiz.id}`;
+    const saved = await (await teacherClient.get(url)).json();
+    await teacherClient.put(url, { data: { ...saved, title: `${quiz.title} v2` } });
+
+    await examPage.leaveAndComeBack();
+    await examPage.choose('2');
+    await expect(examPage.progress).toHaveText('Question 1 of 2');
+  });
+
+  test('TC-TEACH-30 the editor checks the times, and a closed quiz can still be corrected', async ({
+    teacherPage,
+    editorPage,
+    createQuiz,
+    page,
+  }) => {
+    const quiz = await createQuiz();
+    await editorPage.open(quiz.id);
+    await editorPage.opens.fill('2031-05-04T10:30');
+    await editorPage.closes.fill('2031-05-04T09:30');
+    await expect(page.getByRole('button', { name: 'Let the quiz close after it opens' })).toBeVisible();
+
+    await editorPage.opens.fill('');
+    await editorPage.closes.fill('2026-01-05T09:30');
+    await expect(page.getByText('The closing time has passed, so nobody can start.')).toBeVisible();
+    await editorPage.question(1).getByLabel('Option 3 is correct').check();
+    await editorPage.saveButton.click();
+    await expect(teacherPage.notice).toHaveText('Quiz saved.');
   });
 });
 

@@ -9,6 +9,7 @@ const SUMMARY_FILE = path.join(__dirname, '../../app/public/test-summary.json');
 const FEATURES = {
   api: 'API rules',
   marking: 'Unit tests: marking rules',
+  pasting: 'Unit tests: pasted questions',
   runner: 'Run tests page',
   exam: 'Taking an exam',
   register: 'Registration',

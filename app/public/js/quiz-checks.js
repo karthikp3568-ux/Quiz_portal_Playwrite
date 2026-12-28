@@ -50,5 +50,8 @@ export function settingsProblems(quiz) {
   if (!isWhole(quiz.maxAttempts, 1, 10)) {
     problems.push({ text: 'Allow 1 to 10 attempts', field: 'maxAttempts' });
   }
+  if (quiz.opensAt && quiz.closesAt && quiz.closesAt <= quiz.opensAt) {
+    problems.push({ text: 'Let the quiz close after it opens', field: 'closesAt' });
+  }
   return problems;
 }

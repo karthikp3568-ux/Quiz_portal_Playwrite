@@ -1,6 +1,7 @@
 // The teacher's list of students, and resetting a forgotten password.
 const fs = require('node:fs');
-const { test, expect, loginAsTeacher, loginByApi } = require('../support/fixtures');
+const { test, expect, loginAsTeacher, loginByApi, registerByApi } = require('../support/fixtures');
+const { newStudent } = require('../support/test-data');
 
 test.describe('Students', () => {
   test.beforeEach(async ({ page }) => {
@@ -45,6 +46,24 @@ test.describe('Students', () => {
     const signIn = (password) => request.post('/api/login', { data: { email: student.email, password } });
     expect((await signIn(student.password)).status()).toBe(401);
     expect((await signIn(temporary)).status()).toBe(200);
+  });
+
+  test('TC-STU-04 the reset dialog starts fresh for the next student', async ({ student, page, request }) => {
+    const second = newStudent({ name: 'Second Student' });
+    await registerByApi(request, second);
+    await page.goto('/students.html');
+    const askFor = async ({ name, email }) => {
+      await page.getByLabel('Find a student').fill(email);
+      await page.getByRole('button', { name: `Reset password of ${name}` }).click();
+    };
+    await askFor(student);
+    await page.getByRole('button', { name: 'Yes, reset' }).click();
+    await expect(page.getByRole('dialog')).toHaveAccessibleName(`New password for ${student.name}`);
+    await page.getByRole('button', { name: 'Done' }).click();
+
+    await askFor(second);
+    await expect(page.getByRole('dialog')).toHaveAccessibleName('Reset password?');
+    await expect(page.getByRole('dialog')).toContainText('Second Student gets a new temporary password');
   });
 
   test('TC-STU-03 all marks are downloaded as one file: a row per student, a column per quiz', async ({

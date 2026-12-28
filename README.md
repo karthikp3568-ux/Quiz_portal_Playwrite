@@ -40,7 +40,7 @@ npx playwright install chromium firefox webkit
 | `npm run demo` | Live demo: five tests in a visible browser, slowed down (about 80 seconds) |
 | `npx playwright test --config=playwright.demo.config.js` | The same five tests without a visible browser, to check the demo before class |
 | `npm run report` | Opens the HTML report of the last run |
-| `npm run load` | Load test: 50 students take an exam at once (`npm run load -- 200` for 200) |
+| `npm run load` | Load test: 50 students take an exam at once (`npm run load -- 200` for 200). Fails if the exam is slower than 1 second. |
 | `npm run lint` | Checks the code with ESLint and Prettier |
 | `npm run format` | Formats the code with Prettier |
 | `npm run reset` | Deletes the portal's data. Stop the portal first. |
@@ -81,23 +81,27 @@ $env:TEACHER_EMAIL = "you@example.com"; $env:TEACHER_PASSWORD = "choose-a-passwo
 - Dashboard with the next step, search, filter and the attempt history. Cards show "Opens ...", "Closed"
   and the time left of a running exam.
 - Every exam starts on a start screen with the rules, the number of attempts and who is signed in. The timer
-  starts only with **Start now**. A running exam shows "Resume, 04:12 left".
+  starts only with **Start now**. A running exam shows "Resume, 04:12 left". Before an exam opens, the screen
+  counts down, and the button appears by itself.
 - Timed exam with three question types: choose one, choose many, short answer
 - Every answer and review mark is saved at once, with a "Saving / Saved / Save failed" status. Typing is saved
   at least once a second. An answer that could not be saved is kept, named in the message and sent again
   when the connection is back.
 - The timer does not depend on the computer's clock, and asks the server again when the page comes back
-- A refresh keeps the current question. If the session ends, the exam stays open and says what to do.
+- A refresh keeps the current question and answers that were not saved yet. If the session ends, the exam stays
+  open and says what to do.
 - Clear an answer, mark for review, jump with the question palette, keyboard keys A to F and Enter
 - **Against cheating:** the exam runs in full screen and hides the questions outside it. Copying, pasting,
-  right-clicking and printing are off. Leaving is counted, also for a window beside the exam. During an exam a
-  student is signed in on one computer only.
-- Automatic submission when time runs out or the quiz closes, even if the browser is closed
+  right-clicking and printing are off. Leaving is counted, also for a window beside the exam or another page in
+  the same tab. During an exam a student is signed in on one computer only.
+- Automatic submission when time runs out or the quiz closes, even if the browser is closed. An answer given in
+  the last second still counts.
 - Result with explanations, the student's name and a one-decimal percentage (66.7%), printable or saved as PDF
 - **Practise the missed questions** from the result: no timer, and the result does not change
 - A quiz that closes before the full time says how many minutes are really left, before the timer starts
 - The result says so when an answer did not reach the server before the time ran out
-- Retakes, if the teacher allows them. Correct answers stay hidden until the last attempt and the closing time.
+- Retakes, if the teacher allows them. Correct answers stay hidden until the last attempt and until everyone has
+  finished: the closing time, or the end of the last running exam.
 - Account page to change the password
 - Light and dark mode, and a phone layout
 
@@ -108,13 +112,17 @@ $env:TEACHER_EMAIL = "you@example.com"; $env:TEACHER_PASSWORD = "choose-a-passwo
   the question that needs work.
 - Set duration, pass mark, attempts allowed, random order (on for new quizzes), and an optional opening and closing time
 - Preview a quiz as a student, drafts too. Previews never count in the results.
-- Paste many questions at once, or copy them from other quizzes with the question bank
+- Paste many questions at once, or copy them from other quizzes with the question bank. Each pasted answer is
+  shown before it is added, and an unclear one is left for the teacher to mark.
 - After fixing a wrong answer key, **Mark again** corrects the results that were already submitted
 - Results with the average and pass rate per student, how many chose each option, a "Check the answer key"
   hint, every student with Passed, Failed, Writing or Not taken, and **Download as CSV**
+- **Writing now** on the results page follows a running exam: how many questions each student has answered
+- **Give everyone 5 more minutes** during an exam, for example after a fire alarm. The students' clocks follow.
 - **Allow another try** for one student, for example after a computer failure
 - See how often each student left the exam page. The student is told about this. It is a hint, not a proof.
-- **Copy link** puts the address of a quiz on the clipboard, ready for a message to the students
+- **Copy link** puts the address of a quiz on the clipboard, ready for a message to the students. It is offered
+  right after publishing.
 - **Download all marks**: one file for Excel with every student and the best mark in every quiz
 - Students page: find a student and reset a forgotten password. The temporary password is shown once.
 - A quiz that students have taken cannot be deleted, so no result is lost. It can be unpublished.
@@ -139,7 +147,6 @@ All teachers share the same quizzes.
 | `/students.html` | teachers | Every student, all marks as one file, and password resets |
 | `/testing.html` | everyone | Results of the last full test run |
 | `/test-runner.html` | teachers | Run any kind of testing and watch the results arrive |
-| `/why-playwright.html` | teachers | Why this project uses Playwright and not Selenium |
 
 A wrong address shows a "Page not found" page with status 404.
 
@@ -209,4 +216,4 @@ API, server and accessibility tests do not depend on the browser, so they run on
 - Anyone can register, so a student could make a second account to see the questions. Set a closing time: it keeps
   the correct answers hidden until everyone has finished.
 - Rate limits are kept in memory, so they start again when the portal restarts.
-- The GitHub workflow runs only after the project is pushed to GitHub.
+- The GitHub workflow runs on every push. It uses Linux, so small differences to Windows can appear there first.

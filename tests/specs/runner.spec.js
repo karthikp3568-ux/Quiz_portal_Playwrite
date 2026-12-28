@@ -1,8 +1,9 @@
 // The "Run tests" page: a teacher starts Playwright from the portal and watches each result arrive.
 // TC-RUN-03 really runs the unit tests: Playwright inside Playwright, with its own test portal.
 const fs = require('node:fs');
+const http = require('node:http');
 const path = require('node:path');
-const { test, expect, loginAsTeacher, loginByApi } = require('../support/fixtures');
+const { test, expect, loginAsTeacher } = require('../support/fixtures');
 
 // The portal runs one set of tests at a time, so these tests take turns.
 test.describe.configure({ mode: 'serial' });
@@ -17,6 +18,9 @@ test('TC-RUN-01 only a teacher can open the page and start tests', async ({ sign
   expect((await page.request.get('/api/test-runs/types')).status()).toBe(403);
   expect((await page.request.post('/api/test-runs', { data: { type: 'unit' } })).status()).toBe(403);
 
+  const report = await page.request.get('/playwright-report/', { maxRedirects: 0 });
+  expect(report.status()).toBe(302);
+
   const signedOut = await playwright.request.newContext({ baseURL: test.info().project.use.baseURL });
   expect((await signedOut.post('/api/test-runs', { data: { type: 'unit' } })).status()).toBe(401);
   await signedOut.dispose();
@@ -27,12 +31,13 @@ test('TC-RUN-02 every kind of testing shows its Playwright command and its numbe
 }) => {
   await loginAsTeacher(page.request);
   await page.goto('/test-runner.html');
-  for (const group of ['Levels of testing', 'Types of testing', 'White-box and black-box techniques']) {
+  // The page asks Playwright for the list of tests first, which takes a few seconds.
+  await expect(page.getByRole('heading', { name: 'Levels of testing' })).toBeVisible({ timeout: 30_000 });
+  for (const group of ['Types of testing', 'White-box and black-box techniques']) {
     await expect(page.getByRole('heading', { name: group })).toBeVisible();
   }
-  // The page asks Playwright for the list of tests first, which takes a few seconds.
   const smoke = card(page, 'Smoke testing');
-  await expect(smoke).toContainText('8 tests · Chromium', { timeout: 30_000 });
+  await expect(smoke).toContainText('8 tests · Chromium');
   await expect(smoke.getByRole('code')).toHaveText('npx playwright test --project=chromium --grep "@smoke"');
   await expect(card(page, 'Cross-browser testing')).toContainText('Chromium, Firefox, WebKit, Phone screen');
   // Exploratory testing needs a person: there is nothing to run.
@@ -87,26 +92,30 @@ test('TC-RUN-04 one run at a time, a run can be stopped, and unknown kinds are r
   expect((await (await page.request.get('/api/test-runs/current')).json()).status).toBe('stopped');
 });
 
-test('TC-RUN-05 Why Playwright opens from the menu, and every test it names exists', async ({
-  page,
-  request,
-  student,
-}) => {
-  await loginAsTeacher(page.request);
-  await page.goto('/teacher.html');
-  const menu = page.getByRole('navigation', { name: 'Teacher pages' });
-  await menu.getByRole('link', { name: 'Why Playwright' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Why Playwright?');
-  const comparison = page.getByRole('table', { name: 'Playwright and Selenium side by side' });
-  await expect(comparison.getByRole('row').filter({ hasText: 'exam timer' })).toContainText(
-    'Clock control is built in'
+test('TC-RUN-05 a run that fails is shown as failed, with the reason', async ({ page }) => {
+  // Another program holds the port that the run needs for its own portal, so Playwright stops with an error.
+  const port = Number(new URL(test.info().project.use.baseURL).port) + 200;
+  const other = http.createServer((req, res) => res.end()).listen(port);
+  try {
+    await loginAsTeacher(page.request);
+    await page.goto('/test-runner.html');
+    await page.getByRole('button', { name: 'Run Unit testing' }).click();
+    const panel = runPanel(page, 'Unit testing');
+    await expect(panel.getByTestId('run-status')).toHaveText('Some failed', { timeout: 30_000 });
+    await expect(panel).toContainText('is already used');
+  } finally {
+    other.close();
+  }
+});
+
+// The technique buttons choose their tests from docs/TEST_CASES.md, so a missing row would hide a test.
+test('TC-RUN-06 every test is listed in docs/TEST_CASES.md, and every row there has a test', async () => {
+  const root = path.join(__dirname, '../..');
+  const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+  const files = ['tests/specs', 'tests/unit'].flatMap((folder) =>
+    fs.readdirSync(path.join(root, folder)).map((file) => `${folder}/${file}`)
   );
-
-  const named = (await page.getByRole('main').innerText()).match(/TC-[A-Z0-9]+-\d+/g);
-  const cases = fs.readFileSync(path.join(__dirname, '../../docs/TEST_CASES.md'), 'utf8');
-  expect(named.filter((id) => !cases.includes(`| ${id} |`))).toEqual([]);
-
-  await loginByApi(request, student);
-  const reply = await request.get('/why-playwright.html', { maxRedirects: 0 });
-  expect(reply.headers().location).toBe('/dashboard.html');
+  const inTests = files.flatMap((file) => read(file).match(/(?<=['"`])TC-[A-Z0-9]+-\d+/g) ?? []);
+  const inDocument = read('docs/TEST_CASES.md').match(/(?<=^\| )TC-[A-Z0-9]+-\d+/gm);
+  expect(inDocument.toSorted()).toEqual([...new Set(inTests)].toSorted());
 });

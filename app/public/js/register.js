@@ -11,6 +11,7 @@ function showPasswordChecks() {
 }
 
 setUpPasswordToggles();
+$('sign-in-link').search = location.search; // "?next=" is the page to open after signing in
 showPoster();
 $('name').addEventListener('input', showPoster);
 $('password').addEventListener('input', showPasswordChecks);
@@ -26,7 +27,9 @@ $('register-form').addEventListener('submit', (event) => {
       password: $('password').value,
       confirmPassword: $('confirmPassword').value,
     });
-    if (ok) location.assign('/?registered=1');
+    const address = new URLSearchParams(location.search);
+    address.set('registered', '1');
+    if (ok) location.assign(`/?${address}`);
     else $('error').textContent = data.error;
     return ok;
   });

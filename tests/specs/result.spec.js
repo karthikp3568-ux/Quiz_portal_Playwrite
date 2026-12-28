@@ -137,6 +137,8 @@ test.describe('Results', () => {
     await expect(resultPage.percent).toHaveText('66.7%');
     await expect(resultPage.outcome).toHaveText('Fail');
     await expect(page.getByRole('definition').filter({ hasText: signedIn.name })).toBeVisible();
-    await expect(page.getByText(/^Correct answers appear on .+, when the quiz closes\.$/)).toBeVisible();
+    await expect(
+      page.getByText(/^Correct answers appear on .+, when everyone has finished\.$/)
+    ).toBeVisible();
   });
 });

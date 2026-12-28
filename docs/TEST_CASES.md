@@ -1,9 +1,9 @@
 # Test Cases
 
-253 automated test cases. The IDs match the test names in `tests/specs` and `tests/unit`.
+288 automated test cases. The IDs match the test names in `tests/specs` and `tests/unit`.
 
-The 18 unit tests run without a browser. The 100 API, server, "Run tests" page and accessibility tests run once,
-in Chromium. The other 135 run in Chromium, Firefox, WebKit and on a mobile screen. That makes 658 test runs in
+The 23 unit tests run without a browser. The 104 API, server, "Run tests" page and accessibility tests run once,
+in Chromium. The other 161 run in Chromium, Firefox, WebKit and on a mobile screen. That makes 771 test runs in
 total.
 
 Techniques: **EP** = equivalence partitioning, **BVA** = boundary value analysis, **ST** = state transition,
@@ -35,6 +35,7 @@ tests, one for each main part of the portal, and `@demo` marks the 5 acceptance 
 | TC-LOGIN-16 | Sign in without a connection | Clear message, and the button works again | ERR |
 | TC-LOGIN-17 | The server replies with an HTML error page | Clear message instead of a script error | ERR |
 | TC-LOGIN-18 | Open the login page | "Forgot your password? Ask your teacher." | UC |
+| TC-LOGIN-19 | Open a shared exam link without an account, register, then sign in | The exam's start screen opens | UC |
 
 ## Registration (`register.spec.js`)
 
@@ -67,13 +68,15 @@ tests, one for each main part of the portal, and `@demo` marks the 5 acceptance 
 | TC-DASH-07 | Open an old result from the attempt history | The old result opens | UC |
 | TC-DASH-08 | A quiz that opens tomorrow, one that closed yesterday, a running exam | "Opens ..." and "Closed" without a Start link; "4 minutes left" | BVA, ST |
 | TC-DASH-09 | Open a 10-minute quiz that closes in 5.5 minutes | The card and the start screen say 5 minutes, and the timer agrees | BVA |
+| TC-DASH-10 | Fail a quiz with 1 of 3, then the teacher removes a question | Still "Not passed" with 33.3% | EP |
+| TC-DASH-11 | Open the dashboard when every open quiz is done and two exams open later | The exam that opens first is shown, not "You are all caught up" | ST |
 
 ## Taking an exam (`exam.spec.js`)
 
 | ID | Scenario | Expected result | Technique |
 |---|---|---|---|
 | TC-EXAM-01 | Open an exam | Question 1 is shown with nothing selected | UC |
-| TC-EXAM-02 | Go to the first and the last question | Previous is off on the first, Next is off on the last | BVA |
+| TC-EXAM-02 | Go to the first and the last question | Previous is off on the first; on the last, **Submit exam** takes the place of Next | BVA |
 | TC-EXAM-03 | Answer, go to Next, come back | The answer is still selected | UC |
 | TC-EXAM-04 | Select a second option | Only the new option is selected | UC |
 | TC-EXAM-05 | Jump with the palette and answer | Question opens and its status becomes "answered" | ST |
@@ -93,7 +96,7 @@ tests, one for each main part of the portal, and `@demo` marks the 5 acceptance 
 | TC-EXAM-19 | A typed answer fails to save | The text stays and is sent again on submit | ERR |
 | TC-EXAM-20 | Type an answer and submit at once | The answer is counted; capitals and spaces are ignored | ERR, EP |
 | TC-EXAM-21 | Open a shared exam link | Start screen with the rules; no attempt is used and no timer runs before **Start now** | ST |
-| TC-EXAM-22 | Leave a running exam and open it again | "Your exam is running" and "Resume, 04:12 left" | ST |
+| TC-EXAM-22 | Leave a running exam and open it again | "Your exam is running" and "Resume, 04:12 left", and that time goes on | ST |
 | TC-EXAM-23 | Move the computer clock one hour forward | The timer moves one second, and the exam stays open | ERR |
 | TC-EXAM-24 | Go to question 3 and refresh | Question 3 is still open | UC |
 | TC-EXAM-25 | Type for 3 seconds without a pause | Saved at least twice while typing | BVA |
@@ -106,6 +109,18 @@ tests, one for each main part of the portal, and `@demo` marks the 5 acceptance 
 | TC-EXAM-32 | Copy, cut, paste, drag, drop, right-click, select all and print during the exam; type an answer | All off with a message; the question cannot be selected or printed; typing works | SEC |
 | TC-EXAM-33 | Use a window beside the exam, then leave full screen for another app | Each absence counts once, although the browser sends several signals | SEC, ST |
 | TC-EXAM-34 | Take the exam in a browser without full screen (Safari on an iPhone) | The exam works without it | ERR |
+| TC-EXAM-35 | Choose an answer that cannot be saved, then refresh | The answer is still chosen, is saved and counts | ERR |
+| TC-EXAM-36 | The same, but the student gives another answer on a second computer before the refresh | The newer answer stays | ERR, ST |
+| TC-EXAM-37 | Wait on the start screen until the exam opens | It counts down, and **Start now** appears at 00:00 without a refresh | ST |
+| TC-EXAM-38 | The same, but the teacher opens the exam early | **Start now** appears within 30 seconds | ST |
+| TC-EXAM-39 | Take the exam with only the keyboard: Enter, a letter, Enter | The exam starts, the option is chosen, the next question opens | UC |
+| TC-EXAM-40 | On a slow connection choose one answer, quickly another, then refresh | The newest answer is chosen and saved | ERR |
+| TC-EXAM-41 | Wait for an exam that the teacher then unpublishes | "This quiz is not available any more. Ask your teacher." | ST |
+| TC-EXAM-42 | Let the time run out on the start screen, with another try left | The result opens, and no try is used up | ST |
+| TC-EXAM-43 | Open another page in the same tab, go back and refresh | "You left the exam page 1 time" | SEC, ST |
+| TC-EXAM-44 | The teacher gives 5 more minutes during the exam | The clock and a message say so within 10 seconds | ST |
+| TC-EXAM-45 | The same, in the last seconds, before the page has heard of it | The exam goes on after 00:00 | BVA, ST |
+| TC-EXAM-46 | The same, while the student has no connection | The exam goes on when the connection is back | ERR, ST |
 
 ## Exam timer (`timer.spec.js`)
 
@@ -115,6 +130,9 @@ tests, one for each main part of the portal, and `@demo` marks the 5 acceptance 
 | TC-TIME-02 | Reach 01:01, then 01:00 | The warning appears at 01:00 and not before | BVA |
 | TC-TIME-03 | Answer 3 questions and let time run out | The exam submits itself and scores 3 / 5 | ST |
 | TC-TIME-04 | Close the browser and let time run out | The server submits the saved answers | ST |
+| TC-TIME-05 | Type an answer when the timer shows 00:01 | The answer counts, and the result says that time ran out | BVA |
+| TC-TIME-06 | Let the time run out without a connection | A calm message, everything is off, and the result opens when the connection is back | ERR |
+| TC-TIME-07 | Let the time run out while signed out | Login first, then the result | ERR, ST |
 
 ## Results (`result.spec.js`)
 
@@ -165,10 +183,17 @@ tests, one for each main part of the portal, and `@demo` marks the 5 acceptance 
 | TC-TEACH-20 | **Allow another try** for one of two students | Only that student can retake | UC |
 | TC-TEACH-21 | Three students choose the same wrong option | "3: 3" and "Check the answer key" | UC |
 | TC-TEACH-22 | Download the CSV with a student called `=1+1` | UTF-8 mark, names, and `'=1+1` | SEC |
-| TC-TEACH-23 | Fix the key, then **Mark again** on the results page | The average becomes 100% | UC |
+| TC-TEACH-23 | Fix the key, follow the warning on the teacher panel, then **Mark again** | The average becomes 100% | UC |
 | TC-TEACH-24 | Copy the link of a quiz, also when the browser blocks copying | The link is copied, or shown in the message; a draft has no button | UC, ERR |
 | TC-TEACH-25 | A student leaves the exam twice | The quiz results show "2 times" | UC |
 | TC-TEACH-26 | Open a quiz in the editor on a slow connection, then publish it | The form appears only after the quiz has loaded, so no change is lost | ERR |
+| TC-TEACH-27 | A student who passed starts another try | "1 of 1 student passed (100%)" | ST |
+| TC-TEACH-28 | Paste two questions, one with an unclear answer | The first shows "Answer: Paris", the second "Mark the correct option."; both are added | UC, ERR |
+| TC-TEACH-29 | Watch the results page while a student answers and submits | "Writing now" follows within 5 seconds, without a refresh and without moving the focus | UC |
+| TC-TEACH-30 | Let a quiz close before it opens, then set a closing time in the past and correct the key | The first is named as a problem; the second is only a note, and saving works | EP, ST |
+| TC-TEACH-31 | Click **Give everyone 5 more minutes** while a student is writing | "1 student got 5 more minutes.", and the server's time is longer | UC |
+| TC-TEACH-32 | Save a draft, then publish it | The link for the students is offered only after publishing, and it is copied | UC, ST |
+| TC-TEACH-33 | Edit a quiz while its preview is open in another tab | The preview goes on | ST |
 
 ## Students (`students.spec.js`)
 
@@ -177,6 +202,7 @@ tests, one for each main part of the portal, and `@demo` marks the 5 acceptance 
 | TC-STU-01 | Open Students from the teacher panel and search | The student is listed; a demo account has no reset button | UC |
 | TC-STU-02 | Reset a student's password | A temporary password is shown once; the old one fails and the new one works | SEC |
 | TC-STU-03 | Download all marks | One file: a row for each student, a column for each quiz, "Not taken" where there is no mark | UC |
+| TC-STU-04 | Reset the password of one student, then open the dialog for another | The dialog starts again with "Reset password?" | ST |
 
 ## Account (`account.spec.js`)
 
@@ -293,15 +319,19 @@ The page "How this portal is tested" shows the results of the last full `npm tes
 | TC-API-72 | Ask for practice before and after the closing time; send bad answers; try as another student | 403, then questions without the key; 400; 404; the score stays the same | SEC, ST |
 | TC-API-73 | Report leaving the exam as the student, as a teacher, and after submitting | Counted; 403; 409 | SEC, ST |
 | TC-API-74 | Ask for all marks after two attempts with 100% and 50% | 100, empty for a quiz not taken, and no draft | EP |
-| TC-API-75 | Give another try for a closed quiz, then after moving the closing time | 409 with the reason, then 201 | ST |
+| TC-API-75 | Give another try for a closed quiz, for an unpublished one, then for an open one | 409 with the reason, twice, then 201 | ST |
 | TC-API-76 | Sign in on two computers, start the exam on one, then sign in on a third | The start ends the other sign-in; the third takes over with the same answers; after the exam several sign-ins work again | SEC, ST |
+| TC-API-77 | Send 20 wrong passwords at the same moment | Exactly 10 are checked (401); the other 10 get 429 | SEC, BVA |
+| TC-API-78 | Register the same email twice at the same moment | One account: 201 and 409 | SEC, ERR |
+| TC-API-79 | Move the closing time forward while another student is writing | The correct answers stay hidden until that student has finished | SEC, ST |
+| TC-API-80 | Give extra time with a submitted exam, a preview, a running exam and another quiz; then as a student | Only the running exam of this quiz gets 5 minutes; 409 if nobody is writing; 403 for a student | EP, SEC |
 
 ## Server (`server.spec.js`)
 
 | ID | Scenario | Expected result | Technique |
 |---|---|---|---|
 | TC-SRV-01 | Restart the portal during an exam | The account, session and answers are still there | ERR |
-| TC-SRV-02 | Run in production mode | Secure cookies, a teacher from the settings, no demo accounts | SEC |
+| TC-SRV-02 | Run in production mode | Secure cookies, a teacher from the settings, no demo accounts, no Run tests page | SEC |
 | TC-SRV-03 | Five right sign-ins, three wrong (limit 3) | Right ones pass; then 429 | BVA, SEC |
 | TC-SRV-04 | Start the new server on a 2.0 database | Accounts, results and quizzes kept; same tables as a new database | ERR |
 
@@ -317,7 +347,7 @@ The expected result is that no problems are found.
 | TC-A11Y-03 | Dashboard with every quiz status and the attempt history |
 | TC-A11Y-04 | Exam start screen, every question type and the submit dialog |
 | TC-A11Y-05 | Result |
-| TC-A11Y-06 | Teacher panel |
+| TC-A11Y-06 | Teacher panel, and its menu on one line at 768, 900 and 1024 px |
 | TC-A11Y-07 | Quiz editor and question bank |
 | TC-A11Y-08 | Quiz results |
 | TC-A11Y-09 | Students, with the reset dialog |
@@ -326,11 +356,11 @@ The expected result is that no problems are found.
 | TC-A11Y-12 | Page not found |
 | TC-A11Y-13 | Run tests, with every kind of testing |
 | TC-A11Y-14 | Practice, before and after an answer |
-| TC-A11Y-15 | Why Playwright |
 
-## Unit tests (`tests/unit/marking.spec.js`)
+## Unit tests (`tests/unit/marking.spec.js`, `tests/unit/pasting.spec.js`)
 
-These call the quiz rules in `app/quiz.js` directly: no browser, no server, no database. They are also the
+These call the quiz rules in `app/quiz.js` directly: no browser, no server, no database. TC-UNIT-20 to 23 do the
+same with the code that turns pasted text into questions. They are also the
 structural (white-box) tests. They were written from the code's branches, and V8 code coverage counts which
 lines and functions they run (`tests/support/coverage.js`). The Run tests page shows the result.
 
@@ -354,16 +384,22 @@ lines and functions they run (`tests/support/coverage.js`). The Run tests page s
 | TC-UNIT-16 | A 10-minute quiz that closes in 11, 10, 9.99 and 0.5 minutes | 10, 10, 9 and 0 full minutes | BVA |
 | TC-UNIT-17 | An exam with one right, one half right and one open question | Practice asks the last two and marks each answer | EP |
 | TC-UNIT-18 | Accept one more short answer, then mark again | The old answer becomes correct | EP |
+| TC-UNIT-19 | Pass with 60% at a 60% pass mark, then get 80% at a 90% pass mark | Best score 80%, and still passed | EP |
+| TC-UNIT-20 | Paste the answer as a letter, several letters, a letter with words, or words alone | The right options are marked | EP |
+| TC-UNIT-21 | Paste an unclear answer, such as "a dog", "B C" or "A) Zinc" | Nothing is marked, so the teacher is asked | EP, ERR |
+| TC-UNIT-22 | Paste questions with empty lines inside, and one that starts with "E. coli" | Three complete questions | EP |
+| TC-UNIT-23 | Paste "Correct answer:", an explanation of two lines, and a question that starts with "3.14" | Nothing after the answer lands in the question; "3.14" stays whole | EP |
 
 ## Run tests page (`runner.spec.js`)
 
 | ID | Scenario | Expected result | Technique |
 |---|---|---|---|
-| TC-RUN-01 | A student and a signed-out visitor try the page and its API | Sent to the dashboard; 403 and 401 | SEC |
+| TC-RUN-01 | A student and a signed-out visitor try the page, its API and the Playwright report | Sent to the dashboard; 403 and 401 | SEC |
 | TC-RUN-02 | A teacher opens Run tests | Every group, and each kind of testing with its Playwright command and number of tests; nothing to run for exploratory testing | UC |
 | TC-RUN-03 | Run the unit tests from the page | Each result appears as it finishes, all pass, and the code coverage and a link to the Playwright report are shown | UC |
 | TC-RUN-04 | Start an unknown kind, start a second run during the first, then press Stop | 400, then 409, then the run stops | ST, ERR |
-| TC-RUN-05 | Open **Why Playwright** from the menu, also as a student | The comparison with Selenium is shown, every test it names exists, and a student is sent to the dashboard | UC, SEC |
+| TC-RUN-05 | Run the unit tests while another program holds their port | "Some failed", with the reason: a failed run is never shown as passed | ERR |
+| TC-RUN-06 | Compare the IDs in this document with the IDs in the test files | They are the same | EP |
 
 ## Defect log
 
@@ -408,3 +444,21 @@ lines and functions they run (`tests/support/coverage.js`). The Run tests page s
 | DEF-37 | A friend could sign in to the same account on another computer and answer along | Checking the exam the way a cheating student would | During an exam only the newest sign-in works | TC-API-76 |
 | DEF-38 | A change made in the quiz editor before the quiz had loaded was silently lost | TC-TEACH-04 failed once in a full run | The form appears only after loading | TC-TEACH-26 |
 | DEF-39 | Safari's engine on Linux saved "All marks.csv" as "All_marks.csv" | TC-STU-03 failed on GitHub, which tests on Linux | File names have no spaces | TC-STU-03 |
+| DEF-40 | A refresh dropped an answer that was not saved yet, without a word | Questions from the review agents | The page keeps such answers and sends them after the refresh, unless a newer one exists | TC-EXAM-35, TC-EXAM-36 |
+| DEF-41 | An answer typed in the last second never counted: the page reached 00:00 after the server had closed the exam | Questions from the review agents | The page's time ends about a second before the deadline | TC-TIME-05 |
+| DEF-42 | Without a connection at 00:00, the page said "Your exam was not submitted" every second, although the server had submitted it | Questions from the review agents | A calm message, and the result opens when the server can be reached | TC-TIME-06, TC-TIME-07 |
+| DEF-43 | A shared exam link was lost when a new student registered first | Questions from the review agents | Registration passes `?next=` on | TC-LOGIN-19 |
+| DEF-44 | A student waiting for an exam to open never got the Start button without a refresh, and the dashboard said "You are all caught up" | Questions from the review agents | The start screen counts down and asks the server; the dashboard shows the next exam | TC-EXAM-22, TC-EXAM-37, TC-DASH-11 |
+| DEF-45 | A failed quiz showed "Passed" after the teacher removed a question, and "0 of 1 student passed (100%)" during a second try | Questions from the review agents | Only the server decides who passed | TC-DASH-10, TC-TEACH-27, TC-UNIT-19 |
+| DEF-46 | Pasting "Answer: B) Vitamin D" marked B and D as correct, and "Answer: a cat" marked option A | Questions from the review agents | An answer is marked only when it is clear | TC-UNIT-20, 21, 22, TC-TEACH-28 |
+| DEF-47 | After a key was fixed during an exam, only the results page said that some results used the old key | Questions from the review agents | The teacher panel says so, with a link | TC-TEACH-23 |
+| DEF-48 | The editor said "Everything is ready" when the quiz closed before it opened | Questions from the review agents | The editor names the problem | TC-TEACH-30 |
+| DEF-49 | The reset dialog showed the name of the student before | Questions from the review agents | The title is set each time | TC-STU-04 |
+| DEF-50 | **Allow another try** on an unpublished quiz said the student could take it | Questions from the review agents | The teacher is told to publish it first | TC-API-75 |
+| DEF-51 | On a slow connection a refresh kept the older of two quick answers (left over from the fix of DEF-40) | Questions from the review agents | The page remembers every value it has sent | TC-EXAM-40 |
+| DEF-52 | The start screen stayed on "Opens in 00:00" when the quiz was unpublished, and offered attempt 2 without a word when attempt 1 ran out (left over from the fix of DEF-44) | Questions from the review agents | The page says what happened, or opens the result | TC-EXAM-41, TC-EXAM-42 |
+| DEF-53 | After pressing Enter on **Start now** the answer keys did nothing, and on a phone the last question had no way on | Questions from the review agents | The focus moves to the question; **Submit exam** takes the place of Next | TC-EXAM-02, TC-EXAM-39 |
+| DEF-54 | Moving the closing time forward showed the correct answers while others were still writing | Questions from the review agents | They stay hidden until the last running exam has ended | TC-API-79 |
+| DEF-55 | Leaving the exam in the same tab was not counted if the student refreshed after coming back | Questions from the review agents | The page remembers that the start screen was open | TC-EXAM-43 |
+| DEF-56 | Editing a quiz ended an open preview with an error | Questions from the review agents | The preview goes on | TC-TEACH-33 |
+| DEF-57 | Pasting "Correct answer: B" or a second line of the explanation put it into the question, where students could read it | Questions from the review agents | Everything after the answer belongs to the explanation | TC-UNIT-23 |

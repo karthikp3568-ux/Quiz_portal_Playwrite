@@ -31,10 +31,35 @@
   align-items: center;
   gap: 0.25rem;
 }
-/* Two lines in the quiz table: the links, then the icons. In one line the table is wider than the page. */
 #quizzes .row-actions {
   flex-wrap: wrap;
-  min-width: 17.5rem;
+  margin-left: -0.5rem;
+}
+#students .row-actions {
+  gap: 1.25rem;
+}
+@media (min-width: 1200px) {
+  #quizzes .row-actions {
+    flex-wrap: nowrap;
+  }
+}
+/* On a small laptop the actions take two lines: first the main links, then the rest. The rest moves closer. */
+@media (min-width: 1001px) and (max-width: 1199px) {
+  #quizzes .row-actions {
+    min-width: 15.5rem;
+  }
+  #quizzes .quiz-name {
+    min-width: 9rem;
+  }
+  #quizzes .percent {
+    min-width: 4rem;
+  }
+  #quizzes td:not(:first-child, :last-child) {
+    padding-inline: 0.6rem;
+  }
+  .quiz-table th:not(:first-child, :last-child) {
+    padding-inline: 0.6rem;
+  }
 }
 .status-cell {
   display: flex;
@@ -58,8 +83,8 @@
 
 .editor {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 1.5rem;
   align-items: start;
 }
 .editor-steps,
@@ -69,8 +94,8 @@
 }
 .editor-side {
   position: sticky;
-  top: 1.25rem;
-  max-height: calc(100vh - 8rem);
+  top: 1rem;
+  max-height: calc(100vh - 6.5rem);
   overflow-y: auto;
 }
 .step-title {
@@ -78,7 +103,7 @@
   align-items: center;
   gap: 0.7rem;
 }
-h1 + .step-title {
+h1 ~ .step-title {
   margin-top: 1.5rem;
 }
 .step-number {
@@ -232,7 +257,7 @@ h1 + .step-title {
   justify-content: end;
   align-items: center;
   gap: 0.5rem 1.25rem;
-  padding: 0.9rem 1.5rem;
+  padding: 0.75rem 1.25rem;
   border: 1px solid var(--line);
   border-bottom: 0;
   border-radius: var(--round) var(--round) 0 0;
@@ -292,6 +317,29 @@ h1 + .step-title {
 
 /* ---------- quiz results ---------- */
 
+#writing {
+  margin-top: 1.25rem;
+}
+.writing {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.writing li {
+  display: grid;
+  grid-template-columns: minmax(0, 12rem) minmax(4rem, 1fr) auto;
+  gap: 1rem;
+  align-items: center;
+}
+#more-time {
+  margin-top: 1rem;
+}
+#writing-new {
+  display: inline-block;
+  margin-top: 0.75rem;
+}
 .results-overview {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -302,7 +350,7 @@ h1 + .step-title {
   position: relative;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  margin-top: 1.5rem;
+  margin-top: 2.5rem;
 }
 .bar-group {
   text-align: center;
@@ -325,10 +373,11 @@ h1 + .step-title {
   color: var(--muted);
   font-size: 0.85rem;
 }
+/* The label stands above the bars, so it never covers the number on one. */
 .pass-line {
   position: absolute;
-  top: 0;
-  height: 170px;
+  top: -1.4rem;
+  height: calc(170px + 1.4rem);
   padding-left: 0.4rem;
   border-left: 2px dashed var(--ink);
   font-size: 0.85rem;
@@ -400,6 +449,18 @@ h1 + .step-title {
 
 /* ---------- phones ---------- */
 
+/* The actions of a quiz get their own line, below its numbers. */
+@media (max-width: 1000px) {
+  #quizzes td:last-child {
+    grid-column: 1 / -1;
+    margin-top: 0.4rem;
+    padding-top: 0.4rem;
+    border-top: 1px solid var(--line);
+  }
+  #quizzes td:last-child::before {
+    content: none;
+  }
+}
 @media (max-width: 1000px) {
   .editor {
     grid-template-columns: minmax(0, 1fr);
@@ -416,6 +477,10 @@ h1 + .step-title {
   .attention li {
     grid-template-columns: auto 1fr;
   }
+  .writing li {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
   .attention .button {
     grid-column: 1 / -1;
   }
@@ -425,6 +490,36 @@ h1 + .step-title {
   .row-actions,
   .status-cell {
     flex-wrap: wrap;
+  }
+  #quizzes .row-actions {
+    width: 100%;
+    margin-left: -0.5rem;
+  }
+  #quizzes .row-link {
+    flex: 1 0 28%; /* the three links fill the first line, the icons come below */
+  }
+  .status-cell .quiet {
+    margin-right: -0.5rem;
+  }
+  .type-field {
+    order: 1;
+    flex: 1 0 100%;
+    margin: 0.25rem 0 0;
+    white-space: nowrap;
+  }
+  .type-field select {
+    flex: 1;
+    min-width: 0;
+  }
+  .save-bar {
+    gap: 0.5rem;
+    padding: 0.6rem 1rem;
+  }
+  .save-bar .error {
+    flex: 1 0 100%;
+  }
+  #save-state {
+    flex: 1 1 5rem;
   }
 }
 
@@ -630,8 +725,8 @@ h1 + .step-title {
 }
 .type-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
-  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(285px, 100%), 1fr));
+  gap: 1rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -699,37 +794,5 @@ h1 + .step-title {
 @media (max-width: 760px) {
   .run-about .about-list {
     grid-template-columns: 1fr;
-  }
-}
-
-/* ---------- why playwright ---------- */
-
-.answer {
-  margin-top: 1rem;
-  font-size: 1.2rem;
-}
-.reasons {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.reasons h3 {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0;
-}
-.reasons .icon {
-  color: var(--accent);
-}
-.reasons p {
-  margin: 0.5rem 0 0;
-}
-@media (min-width: 761px) {
-  .compare td {
-    width: 33%;
   }
 }

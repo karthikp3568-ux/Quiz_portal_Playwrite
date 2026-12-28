@@ -502,6 +502,7 @@ test.describe('Version 3: students', () => {
       maxAttempts: 2,
       attemptsUsed: 0,
       bestPercent: null,
+      passed: false,
       status: 'not-started',
       canStart: true,
       canRetake: false,
@@ -509,7 +510,9 @@ test.describe('Version 3: students', () => {
       opensAt: null,
       closesAt: null,
       availability: 'open',
+      opensInSeconds: null,
       remainingSeconds: null,
+      deadline: null,
       preview: false,
     });
     const exam = await start(request, quiz.id);
@@ -582,6 +585,56 @@ test.describe('Version 3: students', () => {
     const after = await result(request, attemptId);
     expect(after).toMatchObject({ attemptsLeft: 0, answersShown: true, answersFrom: null });
     expect(after.review[0].correctAnswer).toBe('2');
+  });
+
+  test('TC-API-79 answers stay hidden while others write, also when the closing time is moved forward', async ({
+    request,
+    createQuiz,
+    teacherClient,
+    newStudentClient,
+  }) => {
+    const quiz = await createQuiz({ closesAt: Date.now() + 10 * MINUTE });
+    const attemptId = await takeQuiz(request, quiz, [1, 1]);
+    const other = await newStudentClient();
+    const running = await start(other, quiz.id);
+    const closed = { ...quiz, closesAt: Date.now() - 1000 };
+    expect((await teacherClient.put(quizUrl(quiz), { data: closed })).status()).toBe(200);
+
+    expect(await result(request, attemptId)).toMatchObject({
+      answersShown: false,
+      answersFrom: running.deadline,
+    });
+    await submit(other, running.attemptId);
+    expect(await result(request, attemptId)).toMatchObject({ answersShown: true, answersFrom: null });
+  });
+
+  test('TC-API-80 extra time is only for students who are writing this quiz now', async ({
+    request,
+    createQuiz,
+    teacherClient,
+    newStudentClient,
+  }) => {
+    const quiz = await createQuiz();
+    const otherQuiz = await createQuiz();
+    const giveTime = (client) => client.post(quizUrl(quiz, '/extra-time'));
+    const deadline = async (client, { id }) => (await card(client, { id })).deadline;
+
+    await takeQuiz(request, quiz, [1, 1]); // submitted
+    await start(teacherClient, quiz.id); // a preview
+    const nobody = await giveTime(teacherClient);
+    expect([nobody.status(), await nobody.json()]).toEqual([
+      409,
+      { error: 'Nobody is writing this quiz now.' },
+    ]);
+
+    const writer = await newStudentClient();
+    const here = await start(writer, quiz.id);
+    const elsewhere = await start(await newStudentClient(), otherQuiz.id);
+    expect((await giveTime(writer)).status()).toBe(403);
+    expect(await (await giveTime(teacherClient)).json()).toEqual({ students: 1 });
+    expect(await deadline(writer, quiz)).toBe(here.deadline + 5 * MINUTE);
+    const [{ deadline: unchanged }] = sql('SELECT deadline FROM attempts WHERE id = ?', elsewhere.attemptId);
+    expect(unchanged).toBe(elsewhere.deadline);
   });
 
   test('TC-API-53 unpublishing does not show the answers to a student with a try left', async ({
@@ -1093,7 +1146,29 @@ test.describe('Version 4: practice, leaving the exam and all marks', () => {
     expect(quizzes).not.toContain(draft.title);
   });
 
-  test('TC-API-75 another try is refused for a closed quiz, because the student could not use it', async ({
+  test('TC-API-77 twenty wrong passwords sent at the same moment do not get around the limit of ten', async ({
+    request,
+    student,
+  }) => {
+    const data = { email: student.email, password: 'WrongPassword1' };
+    const replies = await Promise.all(Array.from({ length: 20 }, () => request.post('/api/login', { data })));
+    const statuses = replies.map((reply) => reply.status());
+
+    expect(statuses.filter((status) => status === 401)).toHaveLength(10);
+    expect(statuses.filter((status) => status === 429)).toHaveLength(10);
+  });
+
+  test('TC-API-78 the same email registered twice at the same moment gives one account', async ({
+    request,
+  }) => {
+    const student = newStudent();
+    const data = { ...student, confirmPassword: student.password };
+    const replies = await Promise.all([1, 2].map(() => request.post('/api/register', { data })));
+
+    expect(replies.map((reply) => reply.status()).toSorted()).toEqual([201, 409]);
+  });
+
+  test('TC-API-75 another try is refused for a closed or unpublished quiz, because nobody could use it', async ({
     request,
     student,
     createQuiz,
@@ -1117,6 +1192,14 @@ test.describe('Version 4: practice, leaving the exam and all marks', () => {
       'This quiz is closed. Give it a later closing time first, then allow another try.',
     ]);
     await times(Date.now() + 10 * MINUTE);
+    const publish = (published) => teacherClient.put(quizUrl(quiz, '/published'), { data: { published } });
+    await publish(false);
+    const hidden = await extra();
+    expect([hidden.status(), (await json(hidden)).error]).toEqual([
+      409,
+      'This quiz is not published. Publish it first, then allow another try.',
+    ]);
+    await publish(true);
     expect((await extra()).status()).toBe(201);
     expect(await card(request, quiz)).toMatchObject({ canRetake: true, maxAttempts: 2 });
   });

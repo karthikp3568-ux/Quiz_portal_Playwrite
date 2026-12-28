@@ -1,5 +1,5 @@
 const { test, expect, registerByApi, loginByApi } = require('../support/fixtures');
-const { quizzes, newStudent, testingQuiz, mixedQuiz } = require('../support/test-data');
+const { quizzes, newQuiz, newStudent, testingQuiz, mixedQuiz } = require('../support/test-data');
 
 test.describe('Dashboard', () => {
   test(
@@ -159,5 +159,53 @@ test.describe('Dashboard', () => {
     await expect(page.getByText(/^You get only 5 minutes, not 10 minutes/)).toBeVisible();
     await examPage.start();
     expect(await examPage.secondsLeft()).toBeLessThanOrEqual(5.5 * 60);
+  });
+
+  test('TC-DASH-10 a failed quiz stays failed when the teacher removes a question later', async ({
+    signedIn,
+    dashboardPage,
+    createQuiz,
+    teacherClient,
+    page,
+  }) => {
+    const [question] = newQuiz().questions;
+    const quiz = await createQuiz({ questions: [question, question, question] });
+    const { attemptId } = await (
+      await page.request.post(`/api/quizzes/${quiz.id}/start`, { data: {} })
+    ).json();
+    const data = { questionId: quiz.questions[0].id, answer: 1 };
+    await page.request.put(`/api/attempts/${attemptId}/answers`, { data });
+    await page.request.post(`/api/attempts/${attemptId}/submit`);
+    // 1 of 3 is below the pass mark of 50%. With 2 questions left it would look like 1 of 2.
+    const url = `/api/teacher/quizzes/${quiz.id}`;
+    const saved = await (await teacherClient.get(url)).json();
+    const reply = await teacherClient.put(url, { data: { ...saved, questions: saved.questions.slice(1) } });
+    expect(reply.status()).toBe(200);
+    await dashboardPage.open();
+
+    await expect(dashboardPage.quizCard(quiz.title)).toContainText('Not passed');
+    await expect(dashboardPage.quizCard(quiz.title)).toContainText('Best score 33.3%');
+  });
+
+  test('TC-DASH-11 with nothing else to do, the dashboard shows the exam that opens next', async ({
+    signedIn,
+    dashboardPage,
+    createQuiz,
+    page,
+  }) => {
+    const hour = 60 * 60_000;
+    const later = await createQuiz({ opensAt: Date.now() + 48 * hour });
+    const next = await createQuiz({ opensAt: Date.now() + 24 * hour });
+    // Other quizzes are left out of the server's reply, as if they were all done.
+    await page.route('**/api/quizzes', async (route) => {
+      const response = await route.fetch();
+      const quizzes = await response.json();
+      await route.fulfill({ response, json: quizzes.filter(({ id }) => [later.id, next.id].includes(id)) });
+    });
+    await dashboardPage.open();
+
+    const section = page.getByRole('region', { name: next.title });
+    await expect(section).toContainText('Opens');
+    await expect(page.getByText('You are all caught up')).toBeHidden();
   });
 });

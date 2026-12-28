@@ -274,13 +274,24 @@ const attempts = {
   addTimeLeft: (id) =>
     sql('UPDATE attempts SET times_left = times_left + 1 WHERE id = ? RETURNING times_left').get(id)
       .times_left,
+  // Moves the end of every running exam of a student. Returns how many there were.
+  addTime: (quizId, ms) =>
+    sql(
+      `UPDATE attempts SET deadline = deadline + ?
+       WHERE quiz_id = ? AND submitted_at IS NULL AND user_id IN (SELECT id FROM users WHERE role = 'student')`
+    ).run(ms, quizId).changes,
   savePapers: (list) =>
     transaction(() => {
       for (const { id, paper } of list) {
         sql('UPDATE attempts SET paper = ? WHERE id = ?').run(JSON.stringify(paper), id);
       }
     }),
-  submit: (id) => sql('UPDATE attempts SET submitted_at = ? WHERE id = ?').run(Date.now(), id),
+  submit: (id, timeRanOut) =>
+    sql('UPDATE attempts SET submitted_at = ?, auto_submitted = ? WHERE id = ?').run(
+      Date.now(),
+      Number(timeRanOut),
+      id
+    ),
   // Closes every exam past its deadline, with the answers saved so far.
   closeExpired: () =>
     sql(

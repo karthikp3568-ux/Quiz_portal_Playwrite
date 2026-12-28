@@ -156,17 +156,18 @@ function showPreview() {
   );
 }
 
-function showRulesSummary({ durationMinutes, passPercent, maxAttempts, questions }) {
+function showRulesSummary({ durationMinutes, passPercent, maxAttempts, closesAt, questions }) {
   const ready = settingsProblems({ title: 'any', durationMinutes, passPercent, maxAttempts }).length === 0;
   const needed = Math.ceil((passPercent * questions.length) / 100);
   $('rules-summary').hidden = !ready;
   $('rules-summary').textContent =
     `Students get ${count(durationMinutes, 'minute')} and ${count(maxAttempts, 'attempt')}. ` +
-    `They pass with ${needed} of ${count(questions.length, 'question')} right.`;
+    `They pass with ${needed} of ${count(questions.length, 'question')} right.` +
+    (closesAt !== null && closesAt <= Date.now() ? ' The closing time has passed, so nobody can start.' : '');
 }
 
 function showSaveState(quiz) {
-  const state = quiz.published ? 'Students can see it after you save.' : 'Saved as a draft.';
+  const state = quiz.published ? 'Students can see it after you save.' : 'It will be saved as a draft.';
   $('save-state').textContent = hasUnsavedWork() ? `Unsaved changes. ${state}` : 'No unsaved changes.';
 }
 
@@ -224,6 +225,15 @@ function handleEnter(event) {
 
 // ---------- pasting many questions ----------
 
+// The answer as words, so the teacher can check that it was understood.
+const answerText = ({ type, options, answer }) =>
+  type === 'text'
+    ? answer.join('; ')
+    : [answer]
+        .flat()
+        .map((i) => options[i])
+        .join(', ');
+
 function showFound() {
   const found = parseQuestions($('paste-text').value);
   const unfinished = found.filter(questionProblem).length;
@@ -236,7 +246,7 @@ function showFound() {
       const problem = questionProblem(question);
       return el('li', { className: problem ? '' : 'done' }, [
         el('span', { text: question.text || 'No question text' }),
-        withIcon(problem ? 'todo' : 'check', problem ?? TYPES[question.type], 'card-check'),
+        withIcon(problem ? 'todo' : 'check', problem ?? `Answer: ${answerText(question)}`, 'card-check'),
       ]);
     })
   );
@@ -341,7 +351,7 @@ function save(event) {
     }
     savedForm = undefined; // nothing left to warn about
     if (!data.outdatedResults) {
-      location.assign('/teacher.html?saved=1');
+      location.assign(`/teacher.html?saved=${encodeURIComponent(data.id)}`);
       return true;
     }
     // Stay, so the teacher can mark the old results again.

@@ -9,6 +9,7 @@ const { isFinished, publishError, parseQuiz, copyQuiz, availability, isOpen, gra
 const { progress, markAgain, isOutdated, analyse } = quizRules;
 
 const MAX_EXTRA_ATTEMPTS = 10;
+const EXTRA_TIME_MS = 5 * 60_000;
 const NO_STUDENT = { error: 'Student not found.' };
 
 const teacher = express.Router();
@@ -36,6 +37,7 @@ function statistics(attempts) {
   };
 }
 
+// How many results were marked with an older answer key.
 const outdatedResults = (quiz, attempts) => submitted(attempts).filter((a) => isOutdated(a, quiz)).length;
 const quizReply = (quiz) => ({
   ...quiz,
@@ -46,17 +48,21 @@ const quizReply = (quiz) => ({
 
 teacher.get('/quizzes', (req, res) => {
   res.json(
-    db.quizzes.all().map((quiz) => ({
-      id: quiz.id,
-      title: quiz.title,
-      published: quiz.published,
-      version: quiz.version,
-      opensAt: quiz.opensAt,
-      closesAt: quiz.closesAt,
-      durationMinutes: quiz.durationMinutes,
-      questionCount: quiz.questions.length,
-      ...statistics(db.attempts.ofQuiz(quiz.id)),
-    }))
+    db.quizzes.all().map((quiz) => {
+      const attempts = db.attempts.ofQuiz(quiz.id);
+      return {
+        id: quiz.id,
+        title: quiz.title,
+        published: quiz.published,
+        version: quiz.version,
+        opensAt: quiz.opensAt,
+        closesAt: quiz.closesAt,
+        durationMinutes: quiz.durationMinutes,
+        questionCount: quiz.questions.length,
+        outdatedResults: outdatedResults(quiz, attempts),
+        ...statistics(attempts),
+      };
+    })
   );
 });
 
@@ -113,6 +119,14 @@ teacher.post('/quizzes/:quizId/regrade', (req, res) => {
   res.json({ changed });
 });
 
+// Five more minutes for everyone who is writing now, for example after a fire alarm. An exam may then end
+// after the closing time. The correct answers stay hidden until the last one has ended.
+teacher.post('/quizzes/:quizId/extra-time', (req, res) => {
+  const students = db.attempts.addTime(req.quiz.id, EXTRA_TIME_MS);
+  if (students === 0) return res.status(409).json({ error: 'Nobody is writing this quiz now.' });
+  res.json({ students });
+});
+
 // ---------- results ----------
 
 // Where each student stands with the quiz, also those who have not taken it.
@@ -127,9 +141,18 @@ function studentRows(quiz, attempts) {
       email: student.email,
       status: open ? 'writing' : !best ? 'not-taken' : best.passed ? 'passed' : 'failed',
       bestPercent: best?.percent ?? null,
+      passed: best?.passed ?? false,
       attemptsUsed,
       maxAttempts,
       attemptId: best?.attemptId ?? null,
+      // How far a running exam is.
+      writing: open
+        ? {
+            answered: Object.keys(open.answers).length,
+            questionCount: open.paper.questions.length,
+            endsAt: open.deadline,
+          }
+        : null,
     };
   });
 }
@@ -142,6 +165,8 @@ teacher.get('/quizzes/:quizId/results', (req, res) => {
     title: quiz.title,
     published: quiz.published,
     passPercent: quiz.passPercent,
+    // An exam keeps the pass mark that its start page promised.
+    otherPassMark: done.filter((a) => a.paper.passPercent !== quiz.passPercent).length,
     outdatedResults: outdatedResults(quiz, attempts),
     ...statistics(attempts),
     questions: quiz.questions.map((question) => analyse(question, done)),
@@ -165,6 +190,11 @@ teacher.post('/quizzes/:quizId/extra-attempts', (req, res) => {
   const student = findStudent(req.body?.studentId);
   if (!student) return res.status(404).json(NO_STUDENT);
   // The student could not use it, so the teacher hears that now and not from the student.
+  if (!quiz.published) {
+    return res.status(409).json({
+      error: 'This quiz is not published. Publish it first, then allow another try.',
+    });
+  }
   if (availability(quiz) === 'closed') {
     return res.status(409).json({
       error: 'This quiz is closed. Give it a later closing time first, then allow another try.',

@@ -27,9 +27,9 @@ Say these out loud until they feel natural.
    seconds and see what happens when the internet is lost.
 5. The same tests run in Chromium, Firefox, WebKit and on a mobile screen, and every run ends with a report.
 
-**How big is the suite?** 253 test cases. 135 of them run four times, once in each browser setup, 100 run once
-in Chromium, and 18 unit tests run without a browser, so a full run has 658 tests. The page "How this portal is tested" (a link on the login page) shows the
-exact numbers of your last `npm test`.
+**How big is the suite?** 288 test cases. 161 of them run four times, once in each browser setup, 104 run once
+in Chromium, and 23 unit tests run without a browser, so a full run has 771 tests. The page "How this portal is
+tested" (a link on the login page) shows the exact numbers of your last `npm test`.
 
 ## 2. What happens when you run `npm test`
 
@@ -313,6 +313,7 @@ const studentPage = await studentWindow.newPage();
 
 ```js
 projects: [
+  { name: 'unit', testDir: './tests/unit' },
   { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
   { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testIgnore: ONCE },
   { name: 'webkit', use: { ...devices['Desktop Safari'] }, testIgnore: ONCE },
@@ -321,8 +322,8 @@ projects: [
 ```
 
 Chromium is the base of Chrome and Edge. WebKit is the engine of Safari. "mobile" is Chromium with the screen
-size and touch input of a Pixel 7 phone. `ONCE` names the API, server and accessibility tests. They do not depend
-on the browser, so they run only in Chromium.
+size and touch input of a Pixel 7 phone. `ONCE` names the API, server, accessibility and "Run tests" page tests.
+They do not depend on the browser, so they run only in Chromium. "unit" opens no browser at all.
 
 **Without it.** You would copy the tests for each browser, or test only one.
 
@@ -396,7 +397,7 @@ the international rules for this.
 
 **Why here.** Every student must be able to take the exam.
 
-`tests/specs/accessibility.spec.js`, used by TC-A11Y-01 to TC-A11Y-08:
+`tests/specs/accessibility.spec.js`, used by TC-A11Y-01 to TC-A11Y-14:
 
 ```js
 const { violations } = await new AxeBuilder({ page }).withTags(RULES).analyze();
@@ -455,7 +456,7 @@ await expect(page.getByRole('table', { name: 'Results by browser' })).toMatchAri
 ```js
 test(
   'TC-TIME-03 the exam is submitted automatically when time runs out',
-  { tag: '@demo' },
+  { tag: ['@demo', '@smoke'] },
 ```
 
 **Without it.** Playwright is too fast to follow with your eyes.
@@ -567,7 +568,7 @@ trace. With `npm run report` I can open the trace and look at each step.
 This project needs waiting, clock control, API calls, several browsers and reports. Playwright has all of them in
 one package. Selenium controls the browser, but the test runner, the API calls and the reports come from other
 tools, and I would set up the waiting myself. Selenium is still a good choice for other languages and for teams
-that already use it. The page **Why Playwright** in the teacher's menu shows this comparison.
+that already use it.
 
 **9. Why not Cypress?**
 Cypress can also control the clock and the network. But it is built around one browser tab, and I need two: in
@@ -582,7 +583,8 @@ and keep the three saved answers.
 **11. What is a flaky test, and how do you avoid it?**
 A flaky test sometimes passes and sometimes fails, although nothing changed. The usual causes are fixed pauses,
 shared data and real time. My tests have no fixed pauses, each gets its own student, and the timer tests control
-the clock. On my computer failed tests are not repeated automatically, so a flaky test cannot hide.
+the clock. Only TC-TIME-05 uses real seconds, because it checks the last second on the page and on the server
+together. On my computer failed tests are not repeated automatically, so a flaky test cannot hide.
 
 **12. How do the tests stay independent of each other?**
 Every test gets a new browser context, so nobody is signed in from before. A fixture registers a new student with
@@ -641,7 +643,8 @@ but looked wrong (DEF-23).
 **22. What does your suite not cover?**
 It uses Safari's engine, not Safari itself, and a phone-sized screen, not a real phone. axe finds only a part of all
 accessibility problems, so a check with a keyboard and a screen reader is still needed. The tests do not compare
-how pages look. Many users at once are not part of `npm test`; `npm run load` does that separately. And passing
+how pages look. Many users at once are not part of `npm test`; `npm run load` does that separately, and it fails if
+95% of the requests during an exam do not take less than one second. And passing
 tests show that these cases work, not that there are no bugs.
 
 **23. You change the database in a test. Is that not cheating?**
@@ -667,8 +670,8 @@ and reliable results. It is one number in `playwright.config.js`.
 **27. Why do you not test everything through the browser?**
 Browser tests are the slowest and have the most parts that can fail. The common advice is the test pyramid: many
 small, fast tests at the bottom and few long ones at the top. Here the rules are checked through the API, each page
-has its own browser tests, and one long test covers the whole way. At the bottom are 18 unit tests that call the
-marking functions directly.
+has its own browser tests, and one long test covers the whole way. At the bottom are 23 unit tests that call the
+functions for marking and for pasted questions directly.
 
 **28. What is regression testing, and where do you do it?**
 It means running the existing tests again after a change, to see that nothing broke. I use `npm run test:quick`
@@ -680,6 +683,7 @@ it would be noticed if it came back.
 **29. Is Playwright only for browser tests? Where are your unit tests?**
 Playwright Test is a normal test runner too. The project `unit` in `playwright.config.js` has no browser. Its tests
 in `tests/unit/marking.spec.js` call the grading functions of `app/quiz.js` directly and check what they return.
+`tests/unit/pasting.spec.js` does the same for pasted questions, with tables of good and unclear answers.
 
 **30. What is the difference between smoke and sanity testing?**
 Smoke testing is wide and shallow: one quick test for each main part, to see if the build works at all. Mine are
@@ -694,7 +698,8 @@ how many lines and functions of `app/quiz.js` ran, and which lines no unit test 
 **32. How does the Run tests page run Playwright?**
 The portal starts `playwright test` with a filter, such as `--grep @smoke`. A reporter of my own prints each result
 as one line of JSON. The portal reads the lines and sends them to the page with server-sent events. Only a teacher
-can start it, only one run goes at a time, and it is switched off on a live server (`NODE_ENV=production`).
+can start it, only one run goes at a time, and it is switched off on a live server (`NODE_ENV=production`). TC-RUN-05
+makes a run fail on purpose and checks that the page says so, because a page that is always green proves nothing.
 
 **33. What is thread testing?**
 Following one thread of work through every part of the system. TC-FLOW-01 does it: a teacher publishes a quiz, a
@@ -729,12 +734,13 @@ server does not take them any more, and the result says how many did not arrive 
 student was not told (DEF-34).
 
 **39. How do you stop students from cheating?**
-Five simple rules, and each has a test:
+Six simple rules, and each has a test:
 
 - The exam runs in full screen. Outside it the questions are hidden, and the time keeps running (TC-EXAM-31).
 - Copying, pasting, right-clicking and printing are off (TC-EXAM-32).
 - Leaving the exam is counted, also for a window beside it. The student and the teacher see the number (TC-EXAM-33,
   TC-TEACH-25).
+- Opening another page in the same tab is counted too, also after a refresh (TC-EXAM-43).
 - During an exam a student is signed in on one computer only, so a friend cannot write along (TC-API-76).
 - The correct answers are never sent to the browser during the exam (TC-API-02).
 
@@ -764,12 +770,23 @@ nobody can use it to find the answers early (TC-API-72).
 (TC-DASH-09). TC-UNIT-16 checks the calculation at its limits.
 
 **45. One student has finished, others are still writing. Can the first one pass on the answers?**
-Not if the quiz has a closing time: the correct answers then stay hidden until it closes (TC-API-52). Without a closing
-time the student sees them after the last attempt. So for a real exam, set a closing time.
+Not if the quiz has a closing time: the correct answers then stay hidden until it closes (TC-API-52), and until the
+last running exam has ended (TC-API-79). Without a closing time the student sees them after the last attempt. So for
+a real exam, set a closing time.
 
 **46. What did you leave out on purpose?**
 Marks for each question, extra time for one student, a history of every answer, and separate classes. Each needs more
 rules and more tests. I wanted a portal that I can explain and test completely.
+
+**47. There is a fire alarm during the exam. What can the teacher do?**
+**Give everyone 5 more minutes**, on the results page. The server moves the end of every running exam. Each exam page
+asks the server every 10 seconds, and once more at 00:00 before it submits. That last question matters: without it,
+time given in the last seconds would be lost. TC-EXAM-44 checks the normal case, TC-EXAM-45 the last seconds and
+TC-EXAM-46 a lost connection.
+
+**48. How do you keep the list of test cases and the code in step?**
+A test does it: TC-RUN-06 compares the IDs in `docs/TEST_CASES.md` with the IDs in the test files. If I add a test and
+forget its row, or delete a row, it fails and shows the missing ID.
 
 ### Bugs put in on purpose
 
@@ -782,6 +799,10 @@ Each change was made alone, and then removed. The tests named here were run in C
 | Correct answers sent to the browser | TC-API-02: found the field `answer` in the exam data |
 | Answers can be changed after submitting | TC-API-05: expected status 409, got 204 |
 | 7-character passwords accepted | TC-REG-08: the error message did not appear |
+| Wrong passwords counted after the check, not before | TC-API-77: all 20 guesses sent at once were checked, not only 10 |
+| No answer for two registrations at the same moment | TC-API-78: expected status 409, got 500 |
+| The exam page does not ask for more time at 00:00 | TC-EXAM-45: the exam was submitted, although there were 5 more minutes |
+| The Run tests page calls every run "passed" | TC-RUN-05: expected "Some failed", got "All passed" |
 
 Each time only this one test of its group failed, and the neighbouring tests still passed. So the failed test also
 tells you where to look.

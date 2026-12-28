@@ -12,6 +12,11 @@
   <body>
     <header class="topbar">
       <a class="brand" href="/"><img src="/favicon.svg" alt="" width="32" height="32" /> Quiz Portal</a>
+      <nav class="topnav" aria-label="Teacher pages">
+        <a href="/teacher.html">Quizzes</a>
+        <a href="/students.html">Students</a>
+        <a href="/test-runner.html">Run tests</a>
+      </nav>
       <div class="topbar-actions">
         <a id="user" class="user" href="/account.html" title="Your account"></a>
         <button
@@ -68,8 +73,15 @@
             <dd id="pass-mark"></dd>
           </div>
         </dl>
+        <p id="other-pass-mark" class="hint" hidden></p>
       </section>
       <div id="content" hidden>
+        <section id="writing" class="card" aria-labelledby="writing-title" hidden>
+          <h2 id="writing-title"></h2>
+          <ul id="writing-list" class="writing"></ul>
+          <button id="more-time" type="button">Give everyone 5 more minutes</button>
+          <a id="writing-new" href="" hidden></a>
+        </section>
         <div id="overview" class="results-overview">
           <section class="card" aria-labelledby="spread-title">
             <h2 id="spread-title">How the scores are spread</h2>

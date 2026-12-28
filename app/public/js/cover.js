@@ -55,6 +55,8 @@ export function cover(text, columns, rows) {
     preserveAspectRatio: 'xMidYMid slice',
     'aria-hidden': 'true',
   });
+  // Every shape is a little larger than its tile. Without that, a thin line shows between two tiles.
+  const bleed = 'translate(-0.4 -0.4) scale(1.02)';
   for (let x = 0; x < columns; x += 1) {
     for (let y = 0; y < Math.max(rows, ROWS); y += 1) {
       const back = choose(3) === 0 ? 1 + choose(3) : 0; // mostly the main colour
@@ -65,7 +67,7 @@ export function cover(text, columns, rows) {
       const tile = svg('g', { transform: `translate(${x * TILE} ${y * TILE})` });
       tile.append(
         svg('rect', { width: TILE + 0.5, height: TILE + 0.5, fill: palette[back] }),
-        svg('path', { d: shape, fill: palette[front], transform: `rotate(${turn} 20 20)` })
+        svg('path', { d: shape, fill: palette[front], transform: `rotate(${turn} 20 20) ${bleed}` })
       );
       poster.append(tile);
     }

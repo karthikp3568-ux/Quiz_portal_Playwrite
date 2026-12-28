@@ -26,6 +26,7 @@ const STATUS = {
   writing: ['badge running', 'clock', 'Writing'],
   'not-taken': ['badge', 'todo', 'Not taken'],
 };
+const REFRESH_MS = 5000; // how often "Writing now" is updated
 const LOW_RATE = 50; // below this, a question is worth explaining again
 const GROUPS = 5; // bars in the score chart, 20% wide each
 
@@ -58,7 +59,7 @@ function showSpread({ students, passRate, passPercent }) {
   passLine.style.left = `${passPercent}%`;
   passLine.classList.toggle('left-side', passPercent > 60);
   $('spread').replaceChildren(...bars, passLine);
-  const passed = finished.filter((student) => student.status === 'passed').length;
+  const passed = finished.filter((student) => student.passed).length;
   $('spread-text').textContent = `${passed} of ${count(finished.length, 'student')} passed (${passRate}%).`;
 }
 
@@ -199,6 +200,43 @@ function showStudents() {
   }
 }
 
+// ---------- who is writing now ----------
+
+// Only this list follows the exam. It has no buttons, so drawing it again disturbs nobody.
+function showWriting({ students, submissions }) {
+  const writing = students.filter((student) => student.writing);
+  const added = submissions - results.submissions;
+  $('writing-title').textContent = `Writing now: ${count(writing.length, 'student')}`;
+  $('writing-list').replaceChildren(
+    ...writing.map(({ name, writing: { answered, questionCount, endsAt } }) => {
+      const end = new Date(endsAt).toLocaleTimeString([], { timeStyle: 'short' });
+      return el('li', {}, [
+        el('span', { text: name }),
+        meter((answered / questionCount) * 100),
+        el('span', { className: 'hint', text: `${answered} of ${questionCount} answered, ends ${end}` }),
+      ]);
+    })
+  );
+  $('more-time').hidden = writing.length === 0;
+  $('writing-new').textContent = `${count(added, 'new result')}. Show`;
+  $('writing-new').hidden = added <= 0;
+  $('writing').hidden = writing.length === 0 && added <= 0;
+}
+
+async function updateWriting() {
+  if (document.hidden || !results) return;
+  const { ok, data } = await api('GET', resultsUrl);
+  if (ok) showWriting(data);
+}
+
+async function giveMoreTime() {
+  $('error').textContent = '';
+  const { ok, data } = await api('POST', `/api/teacher/quizzes/${quizId}/extra-time`);
+  if (ok) showNotice(`${count(data.students, 'student')} got 5 more minutes.`);
+  else $('error').textContent = data.error;
+  await updateWriting();
+}
+
 // ---------- marking again and downloading ----------
 
 async function regrade() {
@@ -237,7 +275,7 @@ async function load() {
     return;
   }
   results = reply.data;
-  const { passPercent, outdatedResults } = results;
+  const { passPercent, outdatedResults, otherPassMark } = results;
   const isEmpty = results.attempts.length === 0;
   document.title = `${results.title} results - Quiz Portal`;
   $('band').replaceChildren(cover(results.title, 36, 4));
@@ -246,6 +284,10 @@ async function load() {
   $('average').textContent = percent(results.averagePercent);
   $('pass-rate').textContent = percent(results.passRate);
   $('pass-mark').textContent = percent(passPercent);
+  $('other-pass-mark').hidden = otherPassMark === 0;
+  $('other-pass-mark').textContent =
+    `${count(otherPassMark, 'result')} came before the pass mark was changed. ` +
+    `An exam keeps the pass mark it started with.`;
   $('edit').href = `/quiz-editor.html?quiz=${quizId}`;
   $('download').hidden = isEmpty;
   $('regrade-text').textContent = `${count(outdatedResults, 'submitted result')} used an older answer key.`;
@@ -262,6 +304,7 @@ async function load() {
     showHardQuestions(questions);
   }
   showStudents();
+  showWriting(results);
   $('overview').hidden = isEmpty;
   $('no-attempts').hidden = !isEmpty;
   $('attempts-table').hidden = isEmpty;
@@ -271,5 +314,7 @@ async function load() {
 setUpHeader();
 $('download').addEventListener('click', () => download(results));
 $('student-filter').addEventListener('change', showStudents);
+$('more-time').addEventListener('click', () => whileDisabled($('more-time'), giveMoreTime));
 $('regrade').addEventListener('click', () => whileDisabled($('regrade'), regrade));
 await load();
+setInterval(updateWriting, REFRESH_MS);

@@ -125,16 +125,20 @@ a {
 }
 
 main {
-  max-width: 1120px;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: 2rem 1.25rem 4rem;
+  padding: 1.5rem clamp(1rem, 2.5vw, 2.5rem) 3.5rem;
 }
 main > * + section,
 main > div > * + section {
+  margin-top: 1.5rem;
+}
+main > h2,
+main > div > h2 {
   margin-top: 2rem;
 }
 .card {
-  padding: 1.5rem;
+  padding: 1.35rem 1.5rem;
   border: 1px solid var(--line);
   border-radius: var(--round);
   background: var(--surface);
@@ -147,7 +151,7 @@ main > div > * + section {
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  padding: 0.6rem 1.25rem;
+  padding: 0.6rem clamp(1rem, 2.5vw, 2.5rem);
   border-bottom: 1px solid var(--line);
   background: var(--surface);
 }
@@ -170,6 +174,15 @@ main > div > * + section {
   font-weight: 600;
   text-decoration: none;
 }
+.user span:last-child {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#logout {
+  white-space: nowrap;
+}
 .topnav {
   display: flex;
   gap: 0.25rem;
@@ -181,8 +194,13 @@ main > div > * + section {
   color: var(--ink);
   font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
 }
-.topnav [aria-current] {
+.topnav a:hover {
+  background: var(--sunken);
+}
+.topnav [aria-current],
+.topnav [aria-current]:hover {
   background: var(--accent-tint);
 }
 /* Line breaks a teacher typed in a question stay visible. */
@@ -190,7 +208,8 @@ main > div > * + section {
   white-space: pre-wrap;
 }
 .narrow {
-  max-width: 640px;
+  max-width: 760px;
+  padding-bottom: 1.25rem;
 }
 .back {
   display: inline-flex;
@@ -353,6 +372,9 @@ label > input[type='number'],
 .password-field {
   margin-top: 0.3rem;
 }
+form > .primary {
+  margin-top: 1.25rem;
+}
 .password-field {
   position: relative;
 }
@@ -397,6 +419,15 @@ label > input[type='number'],
   padding: 0.7rem 1rem;
   border-radius: var(--round-small);
   background: var(--accent-tint);
+}
+.notice.share {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+}
+.notice.share[hidden] {
+  display: none;
 }
 .empty {
   padding: 2rem;
@@ -466,6 +497,10 @@ label > input[type='number'],
 .badge.failed {
   background: var(--bad-tint);
   color: var(--bad);
+}
+.badge,
+.outcome {
+  vertical-align: middle;
 }
 .outcome {
   font-weight: 650;
@@ -548,6 +583,10 @@ th:first-child,
 td:first-child {
   padding-left: 1.5rem;
 }
+th:last-child,
+td:last-child {
+  padding-right: 1.5rem;
+}
 th {
   color: var(--muted);
   font-size: 0.88rem;
@@ -557,30 +596,45 @@ td {
   border-top: 1px solid var(--line);
   overflow-wrap: break-word;
 }
+/* A larger area to click, without a higher row. */
+td > a {
+  display: inline-block;
+  margin-block: -0.4rem;
+  padding-block: 0.4rem;
+}
+/* The text of a button starts exactly below the heading of its column. */
+td .quiet {
+  margin-left: -0.5rem;
+  padding-inline: 0.5rem;
+  color: var(--accent);
+}
 
 /* ---------- sign in and registration ---------- */
 
 .entry {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem 3.5rem;
+  grid-template-columns: minmax(0, 1.35fr) minmax(360px, 440px);
+  gap: 1.5rem clamp(2rem, 4vw, 4rem);
   align-items: center;
-  max-width: 1040px;
+  max-width: 1360px;
+  min-height: calc(100dvh - 66px); /* the screen without the header, so the page does not scroll */
+  padding-block: 1.25rem;
 }
 .poster {
-  align-self: stretch;
-  min-height: 560px;
+  align-self: center;
+  height: min(680px, calc(100dvh - 66px - 2.5rem));
   overflow: hidden;
   border-radius: 28px;
 }
 .entry-form {
-  max-width: 400px;
+  width: 100%;
+  max-width: 440px;
 }
 .entry-form form {
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.15rem;
 }
 .entry-form .wide {
-  margin-top: 1.25rem;
+  margin-top: 1.15rem;
 }
 .entry-form .hint,
 .check-line {
@@ -589,7 +643,7 @@ td {
 .demo-box {
   display: grid;
   gap: 0.6rem;
-  padding-top: 1.25rem;
+  padding-top: 1.15rem;
   border-top: 1px solid var(--line);
 }
 .demo-box h2 {
@@ -674,6 +728,20 @@ details table {
   margin-top: 1rem;
 }
 
+/* ---------- tablets ---------- */
+
+/* The menu gets its own line before the header runs out of room. */
+@media (max-width: 1000px) {
+  .topbar:has(.topnav) {
+    flex-wrap: wrap;
+  }
+  .topnav {
+    order: 3;
+    width: 100%;
+    margin-left: -0.75rem;
+  }
+}
+
 /* ---------- phones ---------- */
 
 @media (max-width: 760px) {
@@ -696,20 +764,15 @@ details table {
   .topbar-actions {
     gap: 0.25rem;
   }
-  .topbar:has(.topnav) {
-    flex-wrap: wrap;
-  }
   .topnav {
-    order: 3;
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 0;
-    width: 100%;
+    margin-left: 0;
   }
   .topnav a {
     padding: 0.4rem 0.5rem;
     font-size: 0.95rem;
-    white-space: nowrap;
   }
   .user span:last-child {
     display: none;
@@ -719,13 +782,14 @@ details table {
   }
   .entry {
     grid-template-columns: 1fr;
+    min-height: 0;
+    padding-block: 1.25rem 2rem;
   }
   .entry-form {
     max-width: none;
   }
   .poster {
     height: 112px;
-    min-height: 0;
   }
   .filters {
     display: grid;
@@ -734,8 +798,10 @@ details table {
   .filters label {
     grid-template-columns: minmax(6rem, auto) 1fr;
   }
+}
 
-  /* Each table row becomes a card, with the column name beside every value. */
+/* Each table row becomes a card on tablets and phones, avoiding horizontal overflow. */
+@media (max-width: 1000px) {
   table,
   tbody,
   tr {
@@ -761,10 +827,12 @@ details table {
     background: var(--surface);
   }
   td,
-  td:first-child {
+  td:first-child,
+  td:last-child {
     display: flex;
-    flex-wrap: wrap; /* a value too wide for the phone moves below its label */
+    flex-wrap: wrap; /* a value too wide for the screen moves below its label */
     justify-content: space-between;
+    align-items: center;
     gap: 0.25rem 1rem;
     padding: 0.25rem 0;
     border: 0;
@@ -780,6 +848,35 @@ details table {
   }
   td:first-child::before {
     content: none;
+  }
+  .percent {
+    text-align: right;
+  }
+}
+
+/* A tablet has room for the values side by side, each below its label. */
+@media (min-width: 761px) and (max-width: 1000px) {
+  tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+    gap: 0.6rem 1.25rem;
+  }
+  td,
+  td:last-child {
+    display: block;
+    padding: 0;
+  }
+  td:first-child {
+    grid-column: 1 / -1;
+    padding: 0;
+  }
+  td::before {
+    display: block;
+    font-size: 0.88rem;
+  }
+  .percent {
+    max-width: 9rem;
+    text-align: left;
   }
 }
 

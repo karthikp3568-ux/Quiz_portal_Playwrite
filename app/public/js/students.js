@@ -7,6 +7,7 @@ let chosen; // the student whose password is being reset
 
 function askToReset(student) {
   chosen = student;
+  $('reset-title').textContent = 'Reset password?';
   $('reset-text').textContent = `${student.name} gets a new temporary password and is signed out everywhere.`;
   $('reset-ask').hidden = false;
   $('reset-done').hidden = true;
